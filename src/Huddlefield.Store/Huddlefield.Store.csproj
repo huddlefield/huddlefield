@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Huddlefield.Core\Huddlefield.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Migrations ship inside the assembly (ADR 0006); the resource name keeps the file name. -->
+    <EmbeddedResource Include="Migrations\*.sql" LogicalName="Huddlefield.Store.Migrations.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Huddlefield.Store.Tests" />
+    <!-- The CLI tests read stored sessions back to prove what analyze stored; nothing in src/ needs that API yet. -->
+    <InternalsVisibleTo Include="Huddlefield.Cli.Tests" />
+  </ItemGroup>
+
+</Project>

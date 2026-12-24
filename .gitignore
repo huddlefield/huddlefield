@@ -1,0 +1,48 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+# Verify snapshot output awaiting review; accepted snapshots are *.verified.*
+*.received.*
+*.user
+*.suo
+.vs/
+
+# Python (assistant/)
+__pycache__/
+.venv/
+*.egg-info/
+
+# Secrets and local config — never commit
+.env
+.env.*
+*.pfx
+*.pem
+secrets/
+appsettings.*.local.json
+
+# Claude Code personal files (shared config in .claude/ IS committed)
+# Eval runs (results, traces, report.html); only evals/selection/baseline.json is committed
+.claude/hillclimb/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Huddlefield local data (real transcripts must never be committed)
+.huddlefield/
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Transcripts: only the synthetic samples are committed
+*.vtt
+!samples/*.vtt
+
+# OS / editor
+Thumbs.db
+.DS_Store
+
+# M8 Step 5 manual test: release dry-run downloads
+dryrun/

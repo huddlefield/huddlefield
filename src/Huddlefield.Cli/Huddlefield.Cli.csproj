@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>huddlefield</ToolCommandName>
+    <PackageId>Huddlefield</PackageId>
+    <!-- Local builds only; a release packs with the tag's version (release.yml, M7 Step 4). -->
+    <Version>0.0.0-dev</Version>
+    <Description>Analyzes conversation transcripts for coaches: turn-taking and consent-checked lenses, with trends across sessions.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\artifacts</PackageOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Huddlefield.Core\Huddlefield.Core.csproj" />
+    <ProjectReference Include="..\Huddlefield.Ingest\Huddlefield.Ingest.csproj" />
+    <ProjectReference Include="..\Huddlefield.Privacy\Huddlefield.Privacy.csproj" />
+    <ProjectReference Include="..\Huddlefield.Llm\Huddlefield.Llm.csproj" />
+    <ProjectReference Include="..\Huddlefield.Mcp\Huddlefield.Mcp.csproj" />
+    <ProjectReference Include="..\Huddlefield.Reports\Huddlefield.Reports.csproj" />
+    <ProjectReference Include="..\Huddlefield.Store\Huddlefield.Store.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lenses ship with the tool (fixtures stay in the repo); the lens option loads them from here. -->
+    <None Include="..\..\lenses\**\*" Exclude="..\..\lenses\**\fixtures\**" Link="lenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\synthesis\**\*" Exclude="..\..\synthesis\**\fixtures\**" Link="synthesis\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\playbook\**\*" Link="playbook\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Consent form templates ship the same way; consent new prints the newest. -->
+    <None Include="..\..\consent-templates\*.md" Link="consent-templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Our own license and notice travel with every copy (Apache-2.0 section 4, ADR 0018). -->
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\NOTICE" Link="NOTICE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Dependency notices go into the tool and every download (scripts/third-party-notices.ps1, ADR 0016). -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\third-party\*" Link="third-party\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

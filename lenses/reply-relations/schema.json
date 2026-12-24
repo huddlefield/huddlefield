@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "description": "One finding per utterance that responds to another person, in transcript order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "participants", "evidence", "rationale", "confidence"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": ["builds_on", "agrees", "challenges", "dismisses", "ignores"],
+            "description": "How the utterance responds to the earlier utterance it cites."
+          },
+          "participants": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "string" },
+            "description": "The replying speaker's pseudonym, then the pseudonym of the speaker replied to, e.g. [\"P2\", \"P1\"]."
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "string" },
+            "description": "The coded utterance's id, then the id of the earlier utterance by another speaker that it responds to."
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "One short sentence on how the utterance responds."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": ["low", "medium", "high"],
+            "description": "Low when the code or the target is a close call."
+          }
+        }
+      }
+    }
+  }
+}

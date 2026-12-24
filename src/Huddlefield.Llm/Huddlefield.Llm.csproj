@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Huddlefield.Core\Huddlefield.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Huddlefield.Llm.Tests" />
+    <!-- The eval runner records the exact selection input (the internal SelectionRunner.FormatInput) in its
+         rows and traces, so they show what the model got. -->
+    <InternalsVisibleTo Include="Huddlefield.Evals" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- One source: editors read lenses/lens.manifest.schema.json; LensLoader reads this embedded copy. -->
+    <EmbeddedResource Include="..\..\lenses\lens.manifest.schema.json" LogicalName="Huddlefield.Llm.lens.manifest.schema.json" />
+    <EmbeddedResource Include="..\..\lenses\models.schema.json" LogicalName="Huddlefield.Llm.models.schema.json" />
+    <EmbeddedResource Include="..\..\playbook\entry.schema.json" LogicalName="Huddlefield.Llm.playbook.entry.schema.json" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

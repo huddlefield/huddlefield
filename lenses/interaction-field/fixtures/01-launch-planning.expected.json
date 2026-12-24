@@ -1,0 +1,25 @@
+{
+  "description": "A facilitator steering on task (UF), a warm supporter (P, PF, DPF), and a member who moves off the task and puts the plan down (B, NB) before taking on work; then a neutral echo (AVE), a digression pushed on the group (UB), a claim of the floor (U), a put-down (UN) and a withdrawal (DN). Scored per dimension: a code that differs in one letter costs one of its three dimensions. The recorded response is a live claude-sonnet-5-5 answer (effort medium), recorded 2026-10-26 with lens version 1 at 90% agreement: it coded u0011 DP, u0013 D, u0015 UF, u0016 UNB and u0017 DNB.",
+  "min_agreement": 0.8,
+  "scoring": "dimensions",
+  "labels": [
+    { "utterance": "u0001", "code": "UF" },
+    { "utterance": "u0002", "code": "P" },
+    { "utterance": "u0003", "code": "B" },
+    { "utterance": "u0004", "code": "UF" },
+    { "utterance": "u0005", "code": "D" },
+    { "utterance": "u0006", "code": "NB" },
+    { "utterance": "u0007", "code": "DPF" },
+    { "utterance": "u0008", "code": "UF" },
+    { "utterance": "u0009", "code": "DF" },
+    { "utterance": "u0010", "code": "PF" },
+    { "utterance": "u0011", "code": "P" },
+    { "utterance": "u0012", "code": "UF" },
+    { "utterance": "u0013", "code": "AVE" },
+    { "utterance": "u0014", "code": "UB" },
+    { "utterance": "u0015", "code": "U" },
+    { "utterance": "u0016", "code": "UN" },
+    { "utterance": "u0017", "code": "DN" }
+  ],
+  "uncoded": []
+}

@@ -1,0 +1,57 @@
+WEBVTT
+
+NOTE Synthetic transcript for development and tests. All names are invented.
+
+00:00:01.000 --> 00:00:09.000
+<v Dana Lee>Morning. Last week I pushed the dashboard hard. Before we plan, I'd like to hear where each of you is. Priya, start?
+
+00:00:09.500 --> 00:00:21.000
+<v Priya Nair>The feed works, but the large accounts were off by a few cents on rounding. I fixed it yesterday and ran the full test again. Totals now match Kai's ledger figures.
+
+00:00:21.500 --> 00:00:28.000
+<v Sam Ortiz>Charts are done. I'd suggest we show the large-account view in the demo, since that's what finance cares about.
+
+00:00:28.500 --> 00:00:36.000
+<v Lee Park>From support's side, two customers asked about the export totals last week. Can we tell them it's fixed?
+
+00:00:36.500 --> 00:00:43.000
+<v Priya Nair>Yes, once the fix ships on Monday. I can write the note for support.
+
+00:00:43.500 --> 00:00:50.000
+<v Dana Lee>Thanks. Sam, I like the large-account idea. Does anyone see a reason to wait with the demo?
+
+00:00:50.500 --> 00:00:58.000
+<v Sam Ortiz>Only that we haven't tried it on the new browser version. I can check that today.
+
+00:00:58.500 --> 00:01:04.000
+<v Lee Park>Support can join the demo, if that helps. We hear the questions first.
+
+00:01:04.500 --> 00:01:12.000
+<v Dana Lee>Good idea. Lee, what questions do you expect? I'd rather hear them now than in front of sales.
+
+00:01:12.500 --> 00:01:24.000
+<v Lee Park>Mostly whether the totals match the invoice, and whether they can export the chart. The second one we can't do yet, as far as I know.
+
+00:01:24.500 --> 00:01:33.000
+<v Sam Ortiz>Exporting the chart as an image is half a day. I'd rather not promise it for the demo, but I can do it next sprint.
+
+00:01:33.500 --> 00:01:42.000
+<v Priya Nair>I agree with Sam. Let's say it's planned and give a date, rather than squeeze it in and break something.
+
+00:01:42.500 --> 00:01:50.000
+<v Dana Lee>That's fair. I pushed things in last week and it cost Priya two late nights. Next sprint it is.
+
+00:01:50.500 --> 00:01:58.000
+<v Lee Park>Then I'll tell the two customers: fix on Monday, chart export next sprint.
+
+00:01:58.500 --> 00:02:08.000
+<v Dana Lee>So: Priya ships the fix Monday and writes the note, Sam checks the browser and plans the export, Lee joins the demo. Agreed?
+
+00:02:08.500 --> 00:02:10.000
+<v Priya Nair>Agreed.
+
+00:02:10.500 --> 00:02:12.000
+<v Sam Ortiz>Agreed.
+
+00:02:12.500 --> 00:02:15.000
+<v Lee Park>Works for me.

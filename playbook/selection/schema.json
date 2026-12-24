@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["remedies", "explanation", "evidence"],
+  "properties": {
+    "remedies": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": { "type": "string" },
+      "description": "One or two remedy ids from the entry's remedies, the best fit first; never the same id twice."
+    },
+    "explanation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "For the coach: why these remedies fit what happened in this meeting, in two or three sentences of behaviour."
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": { "type": "string" },
+      "description": "Utterance ids from the evidence lines that show what the remedies respond to."
+    }
+  }
+}

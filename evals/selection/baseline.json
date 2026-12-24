@@ -1,0 +1,56 @@
+{
+  "$comment": "Remedy-selection eval baseline (M5 Step 8). Regenerate with: dotnet run --project evals/Huddlefield.Evals -- selection --reps 3 (paid). ci95 is clustered by case.",
+  "date": "2026-11-08",
+  "model": "claude-sonnet-5-5",
+  "selection_version": 1,
+  "judge_model": "claude-opus-5-5",
+  "judge_version": 2,
+  "cases": 24,
+  "reps": 3,
+  "scored_reps": 72,
+  "errors": 0,
+  "metrics": {
+    "fit": {
+      "mean": 0.5,
+      "ci95": 0.2043,
+      "cases": 24
+    },
+    "kept": {
+      "mean": 1,
+      "ci95": 0,
+      "cases": 24
+    },
+    "pair_ok": {
+      "mean": 0.5833,
+      "ci95": 0.2015,
+      "cases": 24
+    },
+    "grounded": {
+      "mean": 1,
+      "ci95": 0,
+      "cases": 24
+    },
+    "precision": {
+      "mean": 0.7118,
+      "ci95": 0.093,
+      "cases": 24
+    },
+    "numbers_exact": {
+      "mean": 1,
+      "ci95": 0,
+      "cases": 24
+    },
+    "behaviour_only": {
+      "mean": 0.9861,
+      "ci95": 0.0272,
+      "cases": 24
+    },
+    "supported": {
+      "mean": 0.7083,
+      "ci95": 0.1539,
+      "cases": 24
+    }
+  },
+  "estimated_cost_usd": 0.3618,
+  "judge_estimated_cost_usd": 0.8787
+}

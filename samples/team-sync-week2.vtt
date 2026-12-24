@@ -1,0 +1,54 @@
+WEBVTT
+
+NOTE Synthetic transcript for development and tests. All names are invented.
+
+00:00:01.000 --> 00:00:14.000
+<v Dana Lee>Right, quick one today. The export test passed on staging, so the 24th stands. I also want to bring the dashboard work forward into this sprint, because sales keeps asking for it and I think we can squeeze it in.
+
+00:00:14.500 --> 00:00:18.000
+<v Sam Ortiz>The test passed, but only for accounts under ten thousand rows, and—
+
+00:00:17.400 --> 00:00:29.000
+<v Dana Lee>That covers almost everyone. We'll watch the big ones after launch. For the dashboard, Sam takes the charts and Priya takes the data feed. Kai, you're here for the finance view, right?
+
+00:00:29.500 --> 00:00:36.000
+<v Kai Moreno>Yes. Finance needs the totals to match the ledger before anyone sees the dashboard. Can we agree on that?
+
+00:00:36.500 --> 00:00:40.000
+<v Priya Nair>That's my worry too. The feed reads the same tables as the export, so if—
+
+00:00:39.300 --> 00:00:50.000
+<v Dana Lee>We'll reconcile in the second week. Let's not slow down now. Sam, how long for the charts?
+
+00:00:50.500 --> 00:00:54.000
+<v Sam Ortiz>Maybe four days, if the feed is ready.
+
+00:00:54.500 --> 00:01:05.000
+<v Dana Lee>Good. Priya, have the feed by Wednesday then. I'll tell sales we'll demo on Friday. Anything blocking?
+
+00:01:05.500 --> 00:01:12.000
+<v Priya Nair>Wednesday is tight. Could I have until Thursday and test against the large accounts first?
+
+00:01:12.500 --> 00:01:24.000
+<v Dana Lee>Thursday at noon, no later. And Sam, while you wait for the feed, mock the charts with last month's numbers so sales has something to look at on Friday.
+
+00:01:24.500 --> 00:01:31.000
+<v Sam Ortiz>I can do that. Should the mock say it's sample data? Otherwise people will quote the numbers.
+
+00:01:31.500 --> 00:01:39.000
+<v Kai Moreno>Please do. If finance sees a total on a slide, it ends up in a board pack, and then—
+
+00:01:38.400 --> 00:01:50.000
+<v Dana Lee>Fine, put a banner on it. Let's keep moving. The other thing is the support backlog. I want it under fifty tickets by the end of the month. I'll talk to support myself.
+
+00:01:50.500 --> 00:01:58.000
+<v Priya Nair>Some of those tickets are the export totals. If we fix the large accounts first, the backlog drops on its own.
+
+00:01:58.500 --> 00:02:08.000
+<v Dana Lee>Maybe. Let's see after the demo. OK, I think we're done. Feed Thursday noon, charts Friday, demo Friday afternoon. Thanks, everyone.
+
+00:02:08.500 --> 00:02:12.000
+<v Kai Moreno>I'll send the ledger figures for the check.
+
+00:02:12.500 --> 00:02:15.000
+<v Sam Ortiz>And I'll add the banner.

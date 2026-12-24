@@ -1,0 +1,33 @@
+{
+  "$schema": "entry.schema.json",
+  "id": "unanswered-proposals",
+  "version": 2,
+  "name": "Unanswered proposals",
+  "description": "Several moves in a row that nobody follows or opposes: proposals pile up without being taken up.",
+  "source": {
+    "framework": "Action modes (after Kantor, 2012; not affiliated with The Kantor Institute)",
+    "citation": "Kantor, D. (2012). Reading the Room: Group Dynamics for Coaches and Leaders. Jossey-Bass. Not affiliated with or endorsed by The Kantor Institute."
+  },
+  "trigger": {
+    "sessions": 2,
+    "group": { "patterns": [{ "detector": "action-modes.unanswered_proposals", "min_count": 1 }] }
+  },
+  "remedies": [
+    {
+      "id": "take-up-before-next",
+      "audience": "facilitator",
+      "action": "Before a new proposal, ask for a follow or an oppose on the last one."
+    },
+    {
+      "id": "open-proposals-list",
+      "audience": "team",
+      "action": "Keep a visible list of open proposals and close each one, even with \"not now\"."
+    },
+    {
+      "id": "summarise-then-add",
+      "audience": "team",
+      "action": "Summarise the last proposal in one sentence before adding a new one."
+    }
+  ],
+  "success_check": { "pattern": "action-modes.unanswered_proposals", "direction": "decrease", "target": 0 }
+}

@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/evals/">
+    <Project Path="evals/Huddlefield.Evals/Huddlefield.Evals.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Huddlefield.Cli/Huddlefield.Cli.csproj" />
+    <Project Path="src/Huddlefield.Core/Huddlefield.Core.csproj" />
+    <Project Path="src/Huddlefield.Ingest/Huddlefield.Ingest.csproj" />
+    <Project Path="src/Huddlefield.Llm/Huddlefield.Llm.csproj" />
+    <Project Path="src/Huddlefield.Mcp/Huddlefield.Mcp.csproj" />
+    <Project Path="src/Huddlefield.Privacy/Huddlefield.Privacy.csproj" />
+    <Project Path="src/Huddlefield.Reports/Huddlefield.Reports.csproj" />
+    <Project Path="src/Huddlefield.Store/Huddlefield.Store.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Huddlefield.Cli.Tests/Huddlefield.Cli.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Core.Tests/Huddlefield.Core.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Evals.Tests/Huddlefield.Evals.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Ingest.Tests/Huddlefield.Ingest.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Llm.Tests/Huddlefield.Llm.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Mcp.Tests/Huddlefield.Mcp.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Privacy.Tests/Huddlefield.Privacy.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Reports.Tests/Huddlefield.Reports.Tests.csproj" />
+    <Project Path="tests/Huddlefield.Store.Tests/Huddlefield.Store.Tests.csproj" />
+  </Folder>
+</Solution>

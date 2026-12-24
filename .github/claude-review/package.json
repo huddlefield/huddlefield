@@ -1,0 +1,8 @@
+{
+  "name": "huddlefield-claude-review",
+  "private": true,
+  "description": "Pins the Claude Code CLI for .github/workflows/claude-review.yml (ADR 0014). Install with npm ci --ignore-scripts.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.327"
+  }
+}

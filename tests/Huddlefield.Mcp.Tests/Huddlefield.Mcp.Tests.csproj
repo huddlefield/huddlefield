@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The shipped lenses and playbook, loaded with the CLI's loaders (Llm) so resources are tested on real data. -->
+    <None Include="..\..\lenses\**\*" Exclude="..\..\lenses\**\fixtures\**" Link="lenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\playbook\**\*" Link="playbook\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Huddlefield.Mcp\Huddlefield.Mcp.csproj" />
+    <!-- Tests only: the server itself never references Llm (ADR 0013); the CLI loads lenses and playbook and passes them in. -->
+    <ProjectReference Include="..\..\src\Huddlefield.Llm\Huddlefield.Llm.csproj" />
+    <ProjectReference Include="..\..\src\Huddlefield.Store\Huddlefield.Store.csproj" />
+    <ProjectReference Include="..\..\src\Huddlefield.Core\Huddlefield.Core.csproj" />
+  </ItemGroup>
+
+</Project>

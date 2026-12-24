@@ -1,0 +1,70 @@
+{
+  "title": "Huddlefield lens manifest (lens.json)",
+  "description": "Checked by LensLoader with Huddlefield's own validator, so only the lens-authoring keyword subset is used.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "framework", "citation", "requires", "consent_scope", "model_tier", "effort"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path to this file, for editor autocomplete." },
+    "id": { "type": "string", "minLength": 1, "description": "Kebab-case; equals the folder name." },
+    "version": { "type": "integer", "minimum": 1, "description": "Bump on any prompt or schema change." },
+    "framework": { "type": "string", "minLength": 1, "description": "Name of the theory the lens applies." },
+    "citation": { "type": "string", "minLength": 1, "description": "Source for the framework." },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timestamps", "min_minutes"],
+      "properties": {
+        "timestamps": { "type": "boolean", "description": "Every utterance needs a start time." },
+        "speaker_labels": { "type": "boolean", "description": "Not read yet: every Session has speakers." },
+        "min_minutes": { "type": "number", "minimum": 0, "description": "Shortest session the lens runs on." }
+      }
+    },
+    "consent_scope": {
+      "type": "string",
+      "enum": ["group", "role_profile", "pairs"],
+      "description": "Consent the lens needs per person (rule 5); checked from M3."
+    },
+    "model_tier": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A model name from lenses/models.json (haiku, sonnet, opus); analyze --model can override it per run."
+    },
+    "effort": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "xhigh"],
+      "description": "Reasoning effort for the lens call."
+    },
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["code_table", "finding_list", "sequence_patterns", "position_plot", "reply_matrix"] },
+      "description": "Report blocks in render order (ADR 0009), each once. Without it: code_table, finding_list."
+    },
+    "findings": {
+      "type": "string",
+      "enum": ["acts", "replies"],
+      "description": "acts (default): each finding codes one utterance. replies: evidence is [reply, target] with participants [replier, target's speaker], checked in code; needed by reply_matrix."
+    },
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["action-modes.untested_agreement", "action-modes.proposal_objection_loop", "action-modes.unanswered_proposals", "action-modes.passed_over_observation"]
+      },
+      "description": "Stuck-pattern detectors in code (ADR 0009), each once; needs the sequence_patterns view and the codes each detector reads."
+    },
+    "chunking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_utterances", "max_tokens", "overlap_utterances"],
+      "description": "How a long session is split into calls (M4 Step 7); without it every session is sent whole. A chunk ends at whichever limit comes first.",
+      "properties": {
+        "max_utterances": { "type": "integer", "minimum": 1, "description": "Utterances a chunk codes at most; keeps the answer (about one finding per utterance) within the output token limit." },
+        "max_tokens": { "type": "integer", "minimum": 1, "description": "Estimated transcript tokens a chunk codes at most (characters / 4)." },
+        "overlap_utterances": { "type": "integer", "minimum": 0, "description": "Utterances before a chunk sent along as context, read but not coded." }
+      }
+    }
+  }
+}

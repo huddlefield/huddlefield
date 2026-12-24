@@ -1,0 +1,24 @@
+{
+  "description": "A vendor choice and a training plan among a facilitator and three members, with every code at least twice: answers and extensions (builds_on), plain support (agrees), a cost risk and a schedule concern (challenges), each waved off (dismisses), and two bids not taken up (ignores). u0001 opens and u0019 is a bare acknowledgement, so both stay uncoded. Each label names the reply's target too; a wrong target counts as a mismatch. The recorded response is a live claude-sonnet-5-5 answer (effort medium), recorded 2026-10-26 with lens version 1 at 94% agreement: it left u0011 uncoded, reading the question as new rather than as taking up u0010's topic.",
+  "min_agreement": 0.8,
+  "labels": [
+    { "utterance": "u0002", "code": "builds_on", "target": "u0001" },
+    { "utterance": "u0003", "code": "agrees", "target": "u0002" },
+    { "utterance": "u0004", "code": "challenges", "target": "u0002" },
+    { "utterance": "u0005", "code": "dismisses", "target": "u0004" },
+    { "utterance": "u0006", "code": "builds_on", "target": "u0004" },
+    { "utterance": "u0007", "code": "agrees", "target": "u0006" },
+    { "utterance": "u0008", "code": "builds_on", "target": "u0006" },
+    { "utterance": "u0009", "code": "builds_on", "target": "u0004" },
+    { "utterance": "u0010", "code": "ignores", "target": "u0009" },
+    { "utterance": "u0011", "code": "builds_on", "target": "u0010" },
+    { "utterance": "u0012", "code": "ignores", "target": "u0011" },
+    { "utterance": "u0013", "code": "builds_on", "target": "u0011" },
+    { "utterance": "u0014", "code": "agrees", "target": "u0013" },
+    { "utterance": "u0015", "code": "challenges", "target": "u0013" },
+    { "utterance": "u0016", "code": "dismisses", "target": "u0015" },
+    { "utterance": "u0017", "code": "builds_on", "target": "u0015" },
+    { "utterance": "u0018", "code": "builds_on", "target": "u0017" }
+  ],
+  "uncoded": ["u0001", "u0019"]
+}

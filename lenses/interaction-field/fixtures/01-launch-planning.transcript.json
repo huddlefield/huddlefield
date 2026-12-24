@@ -1,0 +1,32 @@
+{
+  "id": "fixture-interaction-field-01",
+  "title": "Launch planning (synthetic)",
+  "startTime": null,
+  "source": "synthetic",
+  "language": "en",
+  "participants": [
+    { "id": "maya", "displayLabel": "Maya Brandt", "pseudonym": null, "role": "Facilitator" },
+    { "id": "omar", "displayLabel": "Omar Haddad", "pseudonym": null, "role": "Member" },
+    { "id": "lena", "displayLabel": "Lena Fischer", "pseudonym": null, "role": "Member" }
+  ],
+  "utterances": [
+    { "id": "u0001", "participantId": "maya", "startSeconds": 0, "endSeconds": 14, "text": "Let's settle the plan for the product launch: budget first, then the timeline.", "overlap": false },
+    { "id": "u0002", "participantId": "omar", "startSeconds": 15, "endSeconds": 24, "text": "Thanks for pulling this together, Maya, it really helps.", "overlap": false },
+    { "id": "u0003", "participantId": "lena", "startSeconds": 25, "endSeconds": 34, "text": "Before budgets, has anyone tried the new coffee machine downstairs?", "overlap": false },
+    { "id": "u0004", "participantId": "maya", "startSeconds": 35, "endSeconds": 48, "text": "Not now. The budget is fixed at forty thousand, and we stick to it.", "overlap": false },
+    { "id": "u0005", "participantId": "omar", "startSeconds": 49, "endSeconds": 52, "text": "Fine.", "overlap": false },
+    { "id": "u0006", "participantId": "lena", "startSeconds": 53, "endSeconds": 66, "text": "Forty thousand again? Whoever set that has never run a launch.", "overlap": false },
+    { "id": "u0007", "participantId": "omar", "startSeconds": 67, "endSeconds": 80, "text": "I could split the budget into three phases and share a draft tomorrow, if you want.", "overlap": false },
+    { "id": "u0008", "participantId": "maya", "startSeconds": 81, "endSeconds": 92, "text": "Do that. Lena, you own the timeline, have it ready by Thursday.", "overlap": false },
+    { "id": "u0009", "participantId": "lena", "startSeconds": 93, "endSeconds": 100, "text": "Okay, I'll take it.", "overlap": false },
+    { "id": "u0010", "participantId": "omar", "startSeconds": 101, "endSeconds": 114, "text": "Lena, I'm happy to help with the timeline, we worked well together last time.", "overlap": false },
+    { "id": "u0011", "participantId": "lena", "startSeconds": 115, "endSeconds": 124, "text": "Thanks, Omar, that's kind.", "overlap": false },
+    { "id": "u0012", "participantId": "maya", "startSeconds": 125, "endSeconds": 138, "text": "Budget draft tomorrow, timeline by Thursday, and we meet again on Friday.", "overlap": false },
+    { "id": "u0013", "participantId": "omar", "startSeconds": 139, "endSeconds": 142, "text": "Hm, Friday.", "overlap": false },
+    { "id": "u0014", "participantId": "lena", "startSeconds": 143, "endSeconds": 154, "text": "Enough planning, let's talk about the conference trip instead.", "overlap": false },
+    { "id": "u0015", "participantId": "maya", "startSeconds": 155, "endSeconds": 158, "text": "Let me finish.", "overlap": false },
+    { "id": "u0016", "participantId": "lena", "startSeconds": 159, "endSeconds": 170, "text": "Stop cutting me off, Maya, you never let anyone else speak.", "overlap": false },
+    { "id": "u0017", "participantId": "omar", "startSeconds": 171, "endSeconds": 180, "text": "Whatever, it's not like my view counts here.", "overlap": false }
+  ],
+  "adapterWarnings": []
+}

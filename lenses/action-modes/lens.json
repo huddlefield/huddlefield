@@ -1,0 +1,14 @@
+{
+  "$schema": "../lens.manifest.schema.json",
+  "id": "action-modes",
+  "version": 3,
+  "framework": "Action modes: move, follow, oppose, bystand (after Kantor, 2012; not affiliated with The Kantor Institute)",
+  "citation": "Kantor, D. (2012). Reading the Room: Group Dynamics for Coaches and Leaders. Jossey-Bass. Not affiliated with or endorsed by The Kantor Institute.",
+  "requires": { "timestamps": false, "speaker_labels": true, "min_minutes": 2 },
+  "consent_scope": "role_profile",
+  "model_tier": "sonnet",
+  "effort": "medium",
+  "views": ["code_table", "sequence_patterns", "finding_list"],
+  "patterns": ["action-modes.untested_agreement", "action-modes.proposal_objection_loop", "action-modes.unanswered_proposals", "action-modes.passed_over_observation"],
+  "chunking": { "max_utterances": 150, "max_tokens": 12000, "overlap_utterances": 6 }
+}

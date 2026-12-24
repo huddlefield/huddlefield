@@ -1,0 +1,43 @@
+#!/bin/sh
+# Refuse direct pushes to main: changes reach main only through a PR with green CI.
+# This guards each clone locally, whether or not a GitHub ruleset also protects main.
+# Also refuse a v* tag unless the local eval gate passed on the tagged prompt files (ADR 0014): the free gate-check
+# reads evals/gate/last.json. Run the paid gate with: pwsh -NoProfile -File scripts/eval-gate.ps1
+# Enable once per clone: git config core.hooksPath .githooks
+root=$(git rev-parse --show-toplevel)
+refs=$(cat)
+# The gate check reads the working tree, which can be only one tagged commit: one new v* tag per push.
+tags=$(printf '%s\n' "$refs" | awk '$3 ~ /^refs\/tags\/v[0-9]/ && $2 ~ /[^0]/' | wc -l)
+if [ "$tags" -gt 1 ]; then
+    echo "pre-push: push one v* tag at a time (git push origin <tag>), with that tag's commit checked out." >&2
+    exit 1
+fi
+printf '%s\n' "$refs" | { while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "$remote_ref" ] || continue
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo "pre-push: direct pushes to main are blocked. Push a branch and open a PR instead." >&2
+        exit 1
+    fi
+    case "$remote_ref" in
+        refs/tags/v[0-9]*)
+            # A deleted tag (all-zero sha) needs no gate. The check reads the working tree, so it must be the tagged commit.
+            case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+            # Untracked files count too, as in the gate's own clean-tree check: dotnet run would compile an untracked
+            # .cs file into the gate-check that gives the verdict.
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$local_sha^{commit}")" ] || [ -n "$(git status --porcelain)" ]; then
+                echo "pre-push: check out the tagged commit with a clean tree (no changes, no untracked files) before pushing ${remote_ref#refs/tags/}." >&2
+                exit 1
+            fi
+            if ! dotnet run --project "$root/evals/Huddlefield.Evals" -- gate-check </dev/null >&2; then
+                echo "pre-push: ${remote_ref#refs/tags/} refused: the eval gate hasn't passed on these prompt files." >&2
+                exit 1
+            fi
+            # release.yml builds its notes from the close PR's plan marker and learning-log entry; check them before the push.
+            if ! pwsh -NoProfile -File "$root/scripts/release-notes.ps1" -Tag "${remote_ref#refs/tags/}" -PlanPath "$root/docs/plan.md" -LogPath "$root/docs/learning-log.md" </dev/null >/dev/null; then
+                echo "pre-push: ${remote_ref#refs/tags/} refused: no release notes (see the error above)." >&2
+                exit 1
+            fi
+            ;;
+    esac
+done; } || exit 1
+exit 0

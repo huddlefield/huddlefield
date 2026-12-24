@@ -1,0 +1,209 @@
+name: Release
+
+# M7 Step 4 (ADR 0014): a v* tag on main becomes a GitHub release with the packed huddlefield dotnet tool, once the free
+# gate-check confirms the paid eval gate passed on the tagged prompt files (.githooks/pre-push checks the same, but
+# --no-verify skips the hook, not this). No publish to a package registry yet: the packages are release assets.
+# M8 Step 3 (ADR 0016): the release also holds six self-contained downloads, the assistant's wheel and sdist, and
+# SHA256SUMS. workflow_dispatch is a dry run: nothing is released; the build job stops at gate-check until a record
+# exists, and the downloads job runs anyway so its archives (kept 7 days) can be tried on each OS.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # Runs the repo's code (gate-check, build, tests, scripts), so it holds a read-only token and no secrets.
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.ref_name }}
+      IS_TAG: ${{ github.event_name == 'push' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history and origin/main, so the tag can be checked to sit on main.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # A release tag is vX.Y.Z on a commit that reached main through a PR; a tag on a branch would ship unreviewed code.
+      # An older commit on main may be tagged; its own gate record must still pass. On a tag push GITHUB_SHA is the
+      # tagged commit, for annotated tags too. The notes come first too, so a tag without its close entries fails fast.
+      - name: Tag on main and release notes
+        if: env.IS_TAG == 'true'
+        run: |
+          # Case-sensitive and no leading zeros, so the version is the one NuGet names the package with.
+          if ($env:TAG -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw "Release tags look like v1.2.3, not '$env:TAG'." }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw "$env:TAG ($env:GITHUB_SHA) is not on main." }
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/dist" -Force | Out-Null
+          pwsh -NoProfile -File scripts/release-notes.ps1 -Tag $env:TAG | Set-Content "$env:RUNNER_TEMP/dist/notes.md"
+          if ($LASTEXITCODE -ne 0) { throw "release-notes.ps1 failed for $env:TAG." }
+          Get-Content "$env:RUNNER_TEMP/dist/notes.md"
+
+      - name: Version
+        run: |
+          $version = $env:IS_TAG -eq 'true' ? $env:TAG.Substring(1) : '0.0.0-dryrun'
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      # ADR 0016: the committed notices match the shipped packages, all on the license allowlist.
+      - name: Third-party notices
+        run: pwsh -NoProfile -File scripts/third-party-notices.ps1 -Check
+
+      # Free: passes only if evals/gate/last.json passed, ran with the lens tests and matches today's prompt files.
+      # A dispatch dry run stops here too until a record exists (ci.yml checks the pack on every PR meanwhile).
+      - name: Eval gate record
+        run: dotnet run --project evals/Huddlefield.Evals -c Release -- gate-check
+
+      - name: Restore
+        run: dotnet restore
+
+      # Built once with the release version; the tests and the pack use these binaries.
+      - name: Build
+        run: dotnet build -warnaserror -c Release --no-restore -p:Version=$env:VERSION
+
+      # Recorded responses only; the live tests need HUDDLEFIELD_LIVE_TESTS, which CI never sets.
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      - name: Pack and check the tool
+        run: pwsh -NoProfile -File scripts/test-tool-package.ps1 -Version $env:VERSION -Out "$env:RUNNER_TEMP/dist" -NoBuild
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      # The wheel and sdist carry the tag's version (a dry run keeps the committed dev version), the models file and
+      # the notices, never the Agent SDK's Claude Code binary; the wheel is installed and run outside the repo.
+      # build's pin matches assistant/pyproject.toml.
+      - name: Build and check the assistant package
+        run: |
+          python -m pip install build==1.6.1
+          $versionArg = $env:IS_TAG -eq 'true' ? @('--version', $env:VERSION) : @()
+          python assistant/scripts/build_dist.py --out "$env:RUNNER_TEMP/dist" --smoke @versionArg
+          if ($LASTEXITCODE -ne 0) { throw "build_dist.py exited with $LASTEXITCODE." }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.IS_TAG == 'true'
+        with:
+          name: release
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Each OS builds its own two downloads (macOS signs the executable ad hoc only on a Mac; tar keeps the executable bit
+  # only off Windows) and runs the one for its own architecture. Doesn't wait for build, so a dry run tries them too;
+  # release waits for both.
+  downloads:
+    name: downloads (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            smoke-rid: win-x64
+            other-rid: win-arm64
+          - os: ubuntu-latest
+            smoke-rid: linux-x64
+            other-rid: linux-arm64
+          - os: macos-latest
+            smoke-rid: osx-arm64
+            other-rid: osx-x64
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.ref_name }}
+      IS_TAG: ${{ github.event_name == 'push' }}
+      SMOKE_RID: ${{ matrix.smoke-rid }}
+      OTHER_RID: ${{ matrix.other-rid }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The build job checks the tag's form; release needs both jobs, so a bad tag never ships these.
+      - name: Build and check the downloads
+        run: |
+          $version = $env:IS_TAG -eq 'true' ? $env:TAG.Substring(1) : '0.0.0-dryrun'
+          $out = "$env:RUNNER_TEMP/downloads"
+          pwsh -NoProfile -File scripts/test-download.ps1 -Rid $env:SMOKE_RID -Version $version -Out $out -Smoke
+          if ($LASTEXITCODE -ne 0) { throw "test-download.ps1 failed for $env:SMOKE_RID." }
+          pwsh -NoProfile -File scripts/test-download.ps1 -Rid $env:OTHER_RID -Version $version -Out $out
+          if ($LASTEXITCODE -ne 0) { throw "test-download.ps1 failed for $env:OTHER_RID." }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: downloads-${{ matrix.smoke-rid }}
+          path: ${{ runner.temp }}/downloads/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Holds the write token, so it checks out and runs nothing from the repo: it only uploads the other jobs' files.
+  release:
+    name: release
+    needs: [build, downloads]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      # No name: every artifact of this run (release and the three downloads-*), into one folder.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: .
+          merge-multiple: true
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          assets=("Huddlefield.$v.nupkg" "huddlefield_assistant-$v-py3-none-any.whl" "huddlefield_assistant-$v.tar.gz"
+            "huddlefield-$v-win-x64.zip" "huddlefield-$v-win-arm64.zip" "huddlefield-$v-linux-x64.tar.gz"
+            "huddlefield-$v-linux-arm64.tar.gz" "huddlefield-$v-osx-arm64.tar.gz" "huddlefield-$v-osx-x64.tar.gz")
+          for f in notes.md "${assets[@]}"; do
+            [ -f "$f" ] || { echo "::error::$f is missing from the build and downloads jobs' files."; exit 1; }
+          done
+          sha256sum "${assets[@]}" > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$TAG" "${assets[@]}" SHA256SUMS --repo "$REPO" --verify-tag \
+            --title "Huddlefield $TAG" --notes-file notes.md

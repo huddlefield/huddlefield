@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet format *)",
+      "Bash(dotnet restore *)",
+      "Bash(dotnet run --project src/Huddlefield.Cli * --db .huddlefield/*)",
+      "Bash(dotnet list *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(pwsh -NoProfile -File scripts/*)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(dotnet add *)",
+      "Bash(dotnet new *)",
+      "Bash(dotnet sln *)",
+      "Bash(pip install *)",
+      "Bash(dotnet run --project src/Huddlefield.Cli *..*)",
+      "Bash(dotnet run --project src/Huddlefield.Cli *--db*--db*)",
+      "Bash(dotnet run --project src/Huddlefield.Cli *\"*)",
+      "Bash(dotnet run --project src/Huddlefield.Cli *'*)",
+      "Bash(pwsh -NoProfile -File scripts/new-tryout-store.ps1 *-Lens*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/secrets/**)",
+      "Read(./**/*.pfx)",
+      "Read(~/.huddlefield/**)",
+      "Edit(~/.huddlefield/**)",
+      "Read(./.huddlefield/**)",
+      "Edit(./.huddlefield/**)",
+      "Bash(sqlite3 *)",
+      "Edit(./evals/gold/**)",
+      "Bash(git push --force *)",
+      "Bash(git push origin main*)",
+      "Bash(git push * HEAD:main*)",
+      "Bash(git push --no-verify*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(rm -rf *)"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-secrets.ps1\""
+          },
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-migrations.ps1\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-llm-boundary.ps1\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-context.ps1\""
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+# ADR 0014, M7 Step 5: keeps the SHA-pinned actions current. One grouped PR a month, reviewed like any other; CI's
+# workflow limits check (scripts/check-workflows.ps1) still requires a full SHA and a version comment on each pin.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: 'deps'

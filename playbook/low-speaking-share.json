@@ -1,0 +1,33 @@
+{
+  "$schema": "entry.schema.json",
+  "id": "low-speaking-share",
+  "version": 1,
+  "name": "Low speaking share",
+  "description": "Speaks for half an even share of the time or less, session after session.",
+  "source": {
+    "framework": "Equality of conversational turn-taking",
+    "citation": "Woolley, A. W., Chabris, C. F., Pentland, A., Hashmi, N., & Malone, T. W. (2010). Evidence for a collective intelligence factor in the performance of human groups. Science, 330(6004), 686-688."
+  },
+  "trigger": {
+    "sessions": 3,
+    "person": { "metrics": [{ "metric": "speaking_share_vs_even", "op": "at_most", "value": 0.5 }] }
+  },
+  "remedies": [
+    {
+      "id": "open-with-go-around",
+      "audience": "facilitator",
+      "action": "Open each topic with a go-around so everyone speaks once before open discussion."
+    },
+    {
+      "id": "write-first",
+      "audience": "team",
+      "action": "Give two minutes to write ideas down silently before discussing them."
+    },
+    {
+      "id": "bring-one-point",
+      "audience": "person",
+      "action": "Bring one prepared point to the next meeting and raise it in the first half."
+    }
+  ],
+  "success_check": { "metric": "speaking_share_vs_even", "direction": "increase", "target": 0.75 }
+}

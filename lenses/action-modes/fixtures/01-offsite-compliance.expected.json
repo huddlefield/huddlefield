@@ -1,0 +1,20 @@
+{
+  "description": "Untested agreement (move-follow, no oppose) broken by a bystand and an oppose. u0005 is a bare acknowledgement and stays uncoded. The recorded response is a live claude-sonnet-5-5 answer (effort medium), recorded 2026-10-20 with lens version 1 at 100% agreement.",
+  "min_agreement": 1.0,
+  "labels": [
+    { "utterance": "u0001", "code": "move" },
+    { "utterance": "u0002", "code": "follow" },
+    { "utterance": "u0003", "code": "move" },
+    { "utterance": "u0004", "code": "follow" },
+    { "utterance": "u0006", "code": "move" },
+    { "utterance": "u0007", "code": "follow" },
+    { "utterance": "u0008", "code": "bystand" },
+    { "utterance": "u0009", "code": "oppose" },
+    { "utterance": "u0010", "code": "move" },
+    { "utterance": "u0011", "code": "follow" }
+  ],
+  "uncoded": ["u0005"],
+  "patterns": [
+    { "detector": "action-modes.untested_agreement", "utterances": ["u0001", "u0002", "u0003", "u0004", "u0006", "u0007"] }
+  ]
+}

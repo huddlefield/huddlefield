@@ -1,0 +1,9 @@
+* text=auto
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+*.png binary
+*.db  binary
+*.verified.* text eol=lf
+.githooks/* text eol=lf
+THIRD-PARTY-NOTICES.md text eol=lf
+third-party/* text eol=lf

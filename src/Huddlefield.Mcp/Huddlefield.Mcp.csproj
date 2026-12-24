@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Core and Store only (ADR 0013): no Llm, so the server can't call a model; no Privacy, so no map. -->
+    <ProjectReference Include="..\Huddlefield.Core\Huddlefield.Core.csproj" />
+    <ProjectReference Include="..\Huddlefield.Store\Huddlefield.Store.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Huddlefield.Mcp.Tests" />
+  </ItemGroup>
+
+</Project>

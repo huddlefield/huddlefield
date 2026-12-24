@@ -1,0 +1,195 @@
+name: Claude review
+
+# ADR 0014: an advisory, headless, read-only review of a pull request from this repo. The `review` job can reach the API
+# (OIDC federation, no stored key) and can only read; the keyless `post` job is the only one that can comment. ci.yml's
+# "Claude review limits" and "Workflow limits" steps fail when any of these limits is loosened. Paid per run (capped
+# below and by the CI workspace's monthly limit).
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+
+permissions: {}
+
+jobs:
+  review:
+    name: review
+    # Never forks, never drafts; a `labeled` event runs only for the `claude-review` label (re-run on demand).
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: claude-review
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    outputs:
+      reviewed: ${{ steps.claude.outputs.reviewed }}
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # The lockfile pins the CLI and its integrity hashes; it comes from the base commit, outside the checkout, with no
+      # npm config from the PR. Only the CLI's own installer runs (it fetches nothing: it links the platform binary from
+      # the pinned optional package). Only the PR that adds these files falls back to the head's copy.
+      - name: Install Claude Code
+        run: |
+          set -euo pipefail
+          cc="$RUNNER_TEMP/claude-code"
+          mkdir -p "$cc"
+          for f in package.json package-lock.json; do
+            git show "$BASE_SHA:.github/claude-review/$f" > "$cc/$f" 2>/dev/null || cp ".github/claude-review/$f" "$cc/$f"
+          done
+          cd "$cc"
+          npm ci --ignore-scripts --no-audit --no-fund --userconfig /dev/null
+          node node_modules/@anthropic-ai/claude-code/install.cjs
+          echo "CLAUDE_BIN=$cc/node_modules/.bin/claude" >> "$GITHUB_ENV"
+          node_modules/.bin/claude --version
+
+      # No key in this step. The rules and instructions come from the base commit, so a pull request can't rewrite its
+      # own reviewer; only the run that adds prompt.md itself falls back to the head's copy, and says so.
+      - name: Prepare review inputs
+        run: |
+          set -euo pipefail
+          # A symlink in the head could point the file tools at files outside the repo (such as the process environment).
+          if git ls-files -s | grep -q '^120000'; then
+            echo "::error::The pull request's tree contains a symlink; the review doesn't run on it."
+            exit 1
+          fi
+          dir="$RUNNER_TEMP/review"
+          mkdir -p "$dir"
+          git diff "$BASE_SHA...$HEAD_SHA" > "$dir/diff.patch"
+          git log --no-merges --format='%h %s%n%n%b' "$BASE_SHA..$HEAD_SHA" > "$dir/log.txt"
+          git show "$BASE_SHA:CLAUDE.md" > "$dir/base-CLAUDE.md"
+          git show "$BASE_SHA:.claude/agents/architecture-reviewer.md" > "$dir/base-architecture-reviewer.md" 2>/dev/null \
+            || echo "(The base commit has no architecture-reviewer checklist.)" > "$dir/base-architecture-reviewer.md"
+          if git show "$BASE_SHA:.github/claude-review/prompt.md" > "$dir/prompt.md" 2>/dev/null; then
+            source=base
+          else
+            cp .github/claude-review/prompt.md "$dir/prompt.md"
+            source="head (base has no prompt.md yet)"
+          fi
+          echo "REVIEW_DIR=$dir" >> "$GITHUB_ENV"
+          echo "PROMPT_SOURCE=$source" >> "$GITHUB_ENV"
+          echo "Diff: $(wc -l < "$dir/diff.patch") lines; instructions from $source."
+
+      # The only step that can reach the API. No stored key (ADR 0014, Step 5): GitHub's OIDC token for this job, whose
+      # subject names the claude-review environment, is exchanged by Claude Code for a short-lived Anthropic token under
+      # the federation rule. The ids are environment variables, not secrets. The token file sits outside the checkout and
+      # the review folder, so the file tools can't read it. --restricted ignores the head's settings files (so its hooks
+      # never run) and confines the file tools to the working directories; --tools leaves only Read, Grep and Glob; no
+      # MCP servers load.
+      - name: Claude review
+        id: claude
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+        run: |
+          set -uo pipefail
+          if [ -z "${ANTHROPIC_FEDERATION_RULE_ID:-}" ] || [ -z "${ANTHROPIC_ORGANIZATION_ID:-}" ]; then
+            echo "::notice::No federation rule in the claude-review environment; review skipped (ADR 0014 setup)."
+            echo "reviewed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A key or auth token would override federation; none should exist here, and an empty one still would.
+          unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_PROFILE ANTHROPIC_IDENTITY_TOKEN
+          mkdir -p "$RUNNER_TEMP/oidc"
+          export ANTHROPIC_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/oidc/token"
+          if ! curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE"; then
+            echo "::error::Could not get the job's OIDC token."
+            exit 1
+          fi
+          # Claude needs only the token file; it can't mint further tokens.
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+          "$CLAUDE_BIN" -p "Review this pull request. Your instructions are appended to the system prompt; the inputs are in $REVIEW_DIR." \
+            --restricted --tools "Read,Grep,Glob" --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+            --permission-mode dontAsk --add-dir "$REVIEW_DIR" --append-system-prompt-file "$REVIEW_DIR/prompt.md" \
+            --model claude-sonnet-5-5 --max-turns 20 --max-budget-usd 1.00 \
+            --output-format json --no-session-persistence > "$RUNNER_TEMP/claude.json"
+          status=$?
+          rm -f "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+          result=$(jq -r '.result // empty' "$RUNNER_TEMP/claude.json" 2>/dev/null || true)
+          cost=$(jq -r '.total_cost_usd // 0' "$RUNNER_TEMP/claude.json" 2>/dev/null || echo 0)
+          turns=$(jq -r '.num_turns // 0' "$RUNNER_TEMP/claude.json" 2>/dev/null || echo 0)
+          subtype=$(jq -r '.subtype // "unknown"' "$RUNNER_TEMP/claude.json" 2>/dev/null || echo unknown)
+          if [ $status -ne 0 ] || [ -z "$result" ]; then
+            result="Review incomplete (exit $status, $subtype). Re-run with the \`claude-review\` label."
+          fi
+          # The review is model output over untrusted input: drop anything key-shaped, links, images and mentions.
+          result=$(printf '%s' "$result" | sed -E \
+            -e 's/sk-ant-[A-Za-z0-9_-]+/[redacted]/g' \
+            -e 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/[redacted]/g' \
+            -e 's#!\[[^]]*\]\([^)]*\)#[image removed]#g' \
+            -e 's#[a-zA-Z][a-zA-Z0-9+.-]*://[^[:space:])>]+#[link removed]#g' \
+            -e 's/(^|[^[:alnum:]`])@([[:alnum:]_-]+)/\1\2/g')
+          {
+            echo "### Claude review (advisory)"
+            printf 'Model `claude-sonnet-5-5` · head `%s` · %s turns · $%s · instructions from %s\n\n' \
+              "${HEAD_SHA:0:7}" "$turns" "$cost" "$PROMPT_SOURCE"
+            echo "$result"
+          } > "$RUNNER_TEMP/review.md"
+          echo "Claude review: $turns turns, \$$cost, $subtype, exit $status" >> "$GITHUB_STEP_SUMMARY"
+          echo "reviewed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload review
+        if: steps.claude.outputs.reviewed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-review
+          path: ${{ runner.temp }}/review.md
+          retention-days: 7
+
+  post:
+    name: post
+    needs: review
+    if: needs.review.outputs.reviewed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    defaults:
+      run:
+        shell: bash
+
+    # No checkout and no key: this job only treats the review as text and posts it as one comment, edited on re-runs.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: claude-review
+
+      - name: Post or update the review comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          marker='<!-- claude-review -->'
+          body="$marker"$'\n'"$(head -c 60000 review.md)"
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Verify.XunitV3" />
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Huddlefield.Reports\Huddlefield.Reports.csproj" />
+    <ProjectReference Include="..\..\src\Huddlefield.Core\Huddlefield.Core.csproj" />
+    <!-- Test-only: the snapshot is rendered from the parsed sample. -->
+    <ProjectReference Include="..\..\src\Huddlefield.Ingest\Huddlefield.Ingest.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\samples\team-sync.vtt" Link="samples\team-sync.vtt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

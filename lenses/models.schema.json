@@ -1,0 +1,28 @@
+{
+  "title": "Huddlefield model catalog (models.json)",
+  "description": "The models a lens can run on. A lens's model_tier and analyze --model both name an entry here. Checked by ModelCatalog with Huddlefield's own validator, so only the lens-authoring keyword subset is used.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["models"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path to this file, for editor autocomplete." },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "provider", "id"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "What lens.json model_tier and --model use: lower-case letters, digits, dots and dashes." },
+          "provider": {
+            "type": "string",
+            "enum": ["anthropic"],
+            "description": "Only Anthropic for now: the consent form names Claude, run by Anthropic. Other providers need consent template v2 and a privacy review (docs/plan.md, possible later)."
+          },
+          "id": { "type": "string", "minLength": 1, "description": "The provider's model id, e.g. claude-sonnet-5-5." }
+        }
+      }
+    }
+  }
+}

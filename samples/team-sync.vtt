@@ -1,0 +1,33 @@
+WEBVTT
+
+NOTE Synthetic transcript for development and tests. All names are invented.
+
+00:00:01.000 --> 00:00:09.500
+<v Dana Lee>OK, let's start. I'd like to lock the release date for the reporting module today. I propose Friday the 24th.
+
+00:00:10.000 --> 00:00:13.200
+<v Sam Ortiz>Friday works for me.
+
+00:00:13.800 --> 00:00:21.000
+<v Priya Nair>I'm worried about the budget export. We haven't tested it with the large accounts yet, and that could—
+
+00:00:20.400 --> 00:00:26.000
+<v Dana Lee>Let's take that offline. Sam, can you own the release notes?
+
+00:00:26.500 --> 00:00:28.900
+<v Sam Ortiz>Sure, I can do that.
+
+00:00:29.500 --> 00:00:37.800
+<v Dana Lee>Great. Any other risks before we commit to the 24th?
+
+00:00:38.400 --> 00:00:47.000
+<v Priya Nair>Just the export. If it fails for large accounts, finance will see wrong totals. Could we run one test first?
+
+00:00:47.500 --> 00:00:55.000
+<v Sam Ortiz>That's a good point. I could run it on the staging copy tomorrow and report back.
+
+00:00:55.600 --> 00:01:02.000
+<v Dana Lee>Fine. Sam runs the test tomorrow; if it passes, we ship on the 24th. Anything else?
+
+00:01:02.500 --> 00:01:05.000
+<v Priya Nair>No, that covers it. Thanks.

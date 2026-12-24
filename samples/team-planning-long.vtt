@@ -1,0 +1,973 @@
+WEBVTT
+
+NOTE Synthetic transcript for development and tests. All names are invented. A long quarterly
+planning meeting (M8 Step 5): more than 300 cues, so each lens splits it into chunks.
+
+00:00:01.000 --> 00:00:09.300
+<v Dana Lee>Good morning. This is the quarterly planning session, so it's a long one. We have about half an hour.
+
+00:00:09.900 --> 00:00:11.100
+<v Sam Ortiz>Morning.
+
+00:00:11.700 --> 00:00:12.900
+<v Kai Moreno>Morning, everyone.
+
+00:00:13.500 --> 00:00:14.700
+<v Priya Nair>Hi.
+
+00:00:15.300 --> 00:00:27.500
+<v Dana Lee>The agenda: a short look back at the dashboard launch, then the roadmap for next quarter, the ledger integration, the on-call rotation, and the customer escalation from Tuesday.
+
+00:00:28.100 --> 00:00:33.800
+<v Dana Lee>Let's start with the launch. What went well, and what would we change?
+
+00:00:34.400 --> 00:00:44.000
+<v Sam Ortiz>What went well is easy. We shipped on the date we promised, and finance used the large-account view in the first week.
+
+00:00:44.600 --> 00:00:46.800
+<v Dana Lee>Yes. That was the goal.
+
+00:00:47.400 --> 00:00:53.100
+<v Sam Ortiz>The demo helped too. Showing the real accounts made it concrete for them.
+
+00:00:53.700 --> 00:00:59.400
+<v Kai Moreno>The ledger figures matched on the first run, which surprised me a little.
+
+00:01:00.000 --> 00:01:02.200
+<v Dana Lee>Good. What would we change?
+
+00:01:02.800 --> 00:01:08.900
+<v Priya Nair>The test window was short. We found the rounding issue two days before launch.
+
+00:01:09.500 --> 00:01:10.700
+<v Dana Lee>Mm-hm.
+
+00:01:11.300 --> 00:01:18.300
+<v Priya Nair>If the large-account test had run a week earlier, we wouldn't have needed the late fix.
+
+00:01:18.900 --> 00:01:25.000
+<v Sam Ortiz>We were waiting on the staging copy, though. That wasn't really in our hands.
+
+00:01:25.600 --> 00:01:31.300
+<v Priya Nair>I know. I'm saying next time we ask for the staging copy earlier.
+
+00:01:31.900 --> 00:01:38.400
+<v Dana Lee>That's fair. Let's note it: request the staging copy at the start of the cycle.
+
+00:01:39.000 --> 00:01:40.300
+<v Sam Ortiz>Fine by me.
+
+00:01:40.900 --> 00:01:50.000
+<v Kai Moreno>Could we also get a copy of the ledger data for tests? Right now I build my own sample by hand.
+
+00:01:50.600 --> 00:01:55.400
+<v Dana Lee>Let's come back to the ledger later; it's on the agenda.
+
+00:01:56.000 --> 00:01:57.200
+<v Kai Moreno>OK.
+
+00:01:57.800 --> 00:02:00.000
+<v Dana Lee>Anything else from the launch?
+
+00:02:00.600 --> 00:02:10.600
+<v Sam Ortiz>The release notes went out late. That was on me. I'll draft them during the cycle next time instead of at the end.
+
+00:02:11.200 --> 00:02:13.400
+<v Dana Lee>Thanks, Sam. I appreciate that.
+
+00:02:14.000 --> 00:02:18.800
+<v Priya Nair>One more thing. Support got questions we hadn't prepared them for.
+
+00:02:19.400 --> 00:02:21.100
+<v Dana Lee>What kind of questions?
+
+00:02:21.700 --> 00:02:29.500
+<v Priya Nair>Mostly about why some totals changed after the rounding fix. Two customers thought the old numbers were right.
+
+00:02:30.100 --> 00:02:34.900
+<v Sam Ortiz>We could add a line to the help page about it.
+
+00:02:35.500 --> 00:02:41.200
+<v Priya Nair>A line helps. A short note to the account managers would help more.
+
+00:02:41.800 --> 00:02:44.000
+<v Dana Lee>Who can write that note?
+
+00:02:46.600 --> 00:02:49.600
+<v Priya Nair>I can, if someone checks the wording.
+
+00:02:50.200 --> 00:02:54.100
+<v Dana Lee>I'll check it. Send it to me by Thursday.
+
+00:02:54.700 --> 00:02:55.900
+<v Priya Nair>Will do.
+
+00:02:56.500 --> 00:03:01.300
+<v Dana Lee>Good. Let's move to the roadmap. This is the big one.
+
+00:03:01.900 --> 00:03:08.900
+<v Dana Lee>We have room for roughly three larger items next quarter. The candidates are on the board.
+
+00:03:09.500 --> 00:03:17.300
+<v Dana Lee>Scheduled exports, the mobile view, the permissions rework, and paying down the test debt in the export module.
+
+00:03:17.900 --> 00:03:25.300
+<v Sam Ortiz>My view: scheduled exports and the mobile view. Both came up in every customer call this month.
+
+00:03:25.900 --> 00:03:33.300
+<v Priya Nair>I'd put the test debt first. The export module is where every bad week this year started.
+
+00:03:32.400 --> 00:03:36.300
+<v Sam Ortiz>Customers don't see test debt, though. They see features.
+
+00:03:36.900 --> 00:03:41.200
+<v Priya Nair>They see wrong totals. That's what they saw in September.
+
+00:03:41.800 --> 00:03:45.300
+<v Sam Ortiz>That was one bug, and we fixed it.
+
+00:03:45.900 --> 00:03:50.200
+<v Priya Nair>It was the third bug in that module this year.
+
+00:03:50.800 --> 00:03:54.300
+<v Dana Lee>Let's hear both cases fully. Sam, go on.
+
+00:03:54.900 --> 00:04:02.700
+<v Sam Ortiz>Scheduled exports are the most requested item by far. Finance runs the same export every Monday by hand.
+
+00:04:03.300 --> 00:04:12.400
+<v Sam Ortiz>If we automate it, we save them an hour a week per person, and that's the story for the renewal talks.
+
+00:04:13.000 --> 00:04:14.200
+<v Dana Lee>Right.
+
+00:04:14.800 --> 00:04:22.200
+<v Sam Ortiz>The mobile view is smaller, but sales keeps asking. Managers want to check numbers on the train.
+
+00:04:22.800 --> 00:04:24.000
+<v Dana Lee>Priya?
+
+00:04:24.600 --> 00:04:35.900
+<v Priya Nair>Scheduled exports run on the export module. If we build on top of it as it is, every bug runs every Monday, automatically, for every customer.
+
+00:04:36.500 --> 00:04:38.700
+<v Sam Ortiz>We'd test the new part.
+
+00:04:39.300 --> 00:04:49.700
+<v Priya Nair>The new part isn't the problem. The old part is. Nobody wants to touch the rounding code because there are no tests around it.
+
+00:04:50.300 --> 00:04:53.300
+<v Sam Ortiz>So we add tests as we go.
+
+00:04:53.900 --> 00:04:56.500
+<v Priya Nair>We said that last quarter too.
+
+00:04:57.100 --> 00:04:59.300
+<v Sam Ortiz>And we did add some.
+
+00:04:59.900 --> 00:05:03.800
+<v Priya Nair>We added four. The module has about forty functions.
+
+00:05:04.400 --> 00:05:06.100
+<v Sam Ortiz>That's still progress, and—
+
+00:05:05.200 --> 00:05:12.200
+<v Dana Lee>Let me stop us there. You're both making good points. Can we look at this differently?
+
+00:05:12.800 --> 00:05:18.500
+<v Dana Lee>Is there a way to do scheduled exports and the test debt together?
+
+00:05:19.100 --> 00:05:23.400
+<v Sam Ortiz>Maybe, if the test work only covers the export path.
+
+00:05:24.000 --> 00:05:26.600
+<v Priya Nair>That's most of the module anyway.
+
+00:05:27.200 --> 00:05:30.700
+<v Sam Ortiz>Then it's a bigger job than one item.
+
+00:05:31.300 --> 00:05:39.100
+<v Priya Nair>Which is my point. It's a big job either way, and it gets bigger every quarter we wait.
+
+00:05:38.200 --> 00:05:43.900
+<v Sam Ortiz>And the customers wait for scheduled exports every quarter we spend on tests.
+
+00:05:44.500 --> 00:05:48.400
+<v Priya Nair>They waited a month for correct totals in September.
+
+00:05:49.000 --> 00:05:51.200
+<v Sam Ortiz>That's not the same thing.
+
+00:05:51.800 --> 00:05:54.000
+<v Priya Nair>It's exactly the same thing.
+
+00:05:54.600 --> 00:06:00.300
+<v Dana Lee>OK. Kai, you haven't said anything on this yet. Where do you land?
+
+00:06:00.900 --> 00:06:09.200
+<v Kai Moreno>I see both sides. From the ledger side, the export module is also where the integration would plug in.
+
+00:06:09.800 --> 00:06:11.000
+<v Sam Ortiz>Sure.
+
+00:06:11.600 --> 00:06:19.000
+<v Kai Moreno>So if we change the export module, the ledger work gets easier or harder depending on how.
+
+00:06:19.600 --> 00:06:21.300
+<v Dana Lee>Thanks. That's useful context.
+
+00:06:21.900 --> 00:06:26.200
+<v Sam Ortiz>Back to the priority, though. I still think features first.
+
+00:06:26.800 --> 00:06:29.400
+<v Priya Nair>And I still think tests first.
+
+00:06:30.000 --> 00:06:34.800
+<v Dana Lee>Let's try numbers. How long would the test work take, Priya?
+
+00:06:35.400 --> 00:06:41.900
+<v Priya Nair>For the export path, about four weeks for one person. Six for the whole module.
+
+00:06:42.500 --> 00:06:44.200
+<v Dana Lee>And scheduled exports, Sam?
+
+00:06:44.800 --> 00:06:48.300
+<v Sam Ortiz>Three weeks, maybe four with the email part.
+
+00:06:48.900 --> 00:06:50.100
+<v Dana Lee>Mobile view?
+
+00:06:50.700 --> 00:06:53.300
+<v Sam Ortiz>Two weeks for a read-only version.
+
+00:06:53.900 --> 00:06:55.600
+<v Dana Lee>And the permissions rework?
+
+00:06:56.200 --> 00:06:59.200
+<v Sam Ortiz>That one's big. Six to eight weeks.
+
+00:06:59.800 --> 00:07:02.000
+<v Dana Lee>So we can't do everything.
+
+00:07:02.600 --> 00:07:09.100
+<v Sam Ortiz>Right, so drop the permissions rework and the test debt, and do the other two.
+
+00:07:09.700 --> 00:07:15.800
+<v Priya Nair>Or drop the mobile view and do exports on top of a tested module.
+
+00:07:16.400 --> 00:07:20.300
+<v Sam Ortiz>The mobile view is the cheapest win we have.
+
+00:07:20.900 --> 00:07:25.700
+<v Priya Nair>And the riskiest thing we have is the untested rounding code.
+
+00:07:26.300 --> 00:07:30.600
+<v Sam Ortiz>You keep saying risk, but we shipped fine last month.
+
+00:07:31.200 --> 00:07:36.000
+<v Priya Nair>After a late fix that I made two days before launch.
+
+00:07:36.600 --> 00:07:37.800
+<v Sam Ortiz>Which worked.
+
+00:07:38.400 --> 00:07:41.400
+<v Priya Nair>Because we got lucky with the timing.
+
+00:07:42.000 --> 00:07:52.000
+<v Dana Lee>I'm hearing the same two positions again. Let's park the decision for five minutes and come back to it after the ledger item.
+
+00:07:52.600 --> 00:07:53.800
+<v Sam Ortiz>Fine.
+
+00:07:54.400 --> 00:07:55.600
+<v Priya Nair>OK.
+
+00:07:56.200 --> 00:07:59.200
+<v Dana Lee>Kai, the ledger integration. Where are we?
+
+00:07:59.800 --> 00:08:09.800
+<v Kai Moreno>The ledger team released their new API last week. It gives us daily balances directly, so we wouldn't need the file import anymore.
+
+00:08:10.400 --> 00:08:11.700
+<v Dana Lee>That sounds promising.
+
+00:08:12.300 --> 00:08:18.800
+<v Kai Moreno>It also means our numbers would match theirs by construction. No more reconciling by hand.
+
+00:08:19.400 --> 00:08:22.900
+<v Sam Ortiz>How stable is the API? It's brand new.
+
+00:08:23.500 --> 00:08:30.000
+<v Kai Moreno>It's in beta, but they've committed to the format until the end of the year.
+
+00:08:30.600 --> 00:08:34.500
+<v Sam Ortiz>Beta makes me nervous for anything finance depends on.
+
+00:08:35.100 --> 00:08:41.200
+<v Kai Moreno>That's fair. I'd suggest we build a small read-only prototype first, behind a flag.
+
+00:08:41.800 --> 00:08:46.600
+<v Dana Lee>Let's think about timing. Sam, how does that fit the roadmap?
+
+00:08:47.200 --> 00:08:50.200
+<v Sam Ortiz>It doesn't, really, unless we drop something.
+
+00:08:50.800 --> 00:08:53.400
+<v Dana Lee>Priya, anything from the test side?
+
+00:08:54.000 --> 00:09:02.300
+<v Priya Nair>If the ledger feed replaces the file import, a lot of the rounding code goes away. That's worth knowing.
+
+00:09:02.900 --> 00:09:06.800
+<v Dana Lee>Interesting. So the integration might shrink the test debt.
+
+00:09:07.400 --> 00:09:10.900
+<v Sam Ortiz>Or it adds a new source of bugs.
+
+00:09:11.500 --> 00:09:15.400
+<v Dana Lee>Let's not decide that now. Moving on to on-call.
+
+00:09:16.000 --> 00:09:26.000
+<v Kai Moreno>Sorry, one more on the ledger. Could I get two days to try the prototype? Just to see if the numbers line up.
+
+00:09:26.600 --> 00:09:29.600
+<v Dana Lee>Let's see how the roadmap lands first.
+
+00:09:30.200 --> 00:09:31.400
+<v Kai Moreno>OK.
+
+00:09:32.000 --> 00:09:38.100
+<v Dana Lee>The on-call rotation. Right now Sam and Priya alternate weeks, and it's wearing thin.
+
+00:09:38.700 --> 00:09:42.600
+<v Sam Ortiz>It is. I've been paged four nights this month.
+
+00:09:43.200 --> 00:09:51.500
+<v Dana Lee>My proposal: we add Kai to the rotation from next month, so it's one week in three for everyone.
+
+00:09:52.100 --> 00:09:55.100
+<v Sam Ortiz>Works for me. That's a relief, honestly.
+
+00:09:55.700 --> 00:09:56.900
+<v Dana Lee>Priya?
+
+00:09:57.500 --> 00:09:58.800
+<v Priya Nair>Sure, that's fine.
+
+00:09:59.400 --> 00:10:02.000
+<v Dana Lee>Kai, does that work for you?
+
+00:10:02.600 --> 00:10:03.800
+<v Kai Moreno>Yes, OK.
+
+00:10:04.400 --> 00:10:11.400
+<v Dana Lee>Great. And I'd like whoever is on call to also triage the support queue that week.
+
+00:10:12.000 --> 00:10:13.200
+<v Sam Ortiz>Makes sense.
+
+00:10:13.800 --> 00:10:15.000
+<v Priya Nair>Fine.
+
+00:10:15.600 --> 00:10:16.800
+<v Kai Moreno>Sure.
+
+00:10:17.400 --> 00:10:23.500
+<v Dana Lee>And let's keep the same pager tool, so nobody has to learn anything new.
+
+00:10:24.100 --> 00:10:25.300
+<v Sam Ortiz>Agreed.
+
+00:10:25.900 --> 00:10:27.100
+<v Priya Nair>Yes.
+
+00:10:27.700 --> 00:10:34.200
+<v Dana Lee>Good. Then that's settled. One in three, triage included, from the first of next month.
+
+00:10:34.800 --> 00:10:40.000
+<v Kai Moreno>Should I shadow someone first? I haven't touched the export alerts before.
+
+00:10:40.600 --> 00:10:45.400
+<v Dana Lee>You'll pick it up fast. The runbook is in the wiki.
+
+00:10:46.000 --> 00:10:47.200
+<v Kai Moreno>OK.
+
+00:10:47.800 --> 00:10:54.800
+<v Sam Ortiz>The runbook's a bit out of date, to be fair. Some of the alert names changed.
+
+00:10:55.400 --> 00:10:58.400
+<v Dana Lee>Then let's update it. Who has time?
+
+00:11:02.000 --> 00:11:03.200
+<v Dana Lee>Anyone?
+
+00:11:03.800 --> 00:11:07.300
+<v Sam Ortiz>I can look at it next week, maybe.
+
+00:11:07.900 --> 00:11:09.100
+<v Dana Lee>Thanks, Sam.
+
+00:11:09.700 --> 00:11:18.000
+<v Priya Nair>Can I ask how triage would work in a week with an incident? That's when the queue is longest.
+
+00:11:18.600 --> 00:11:21.600
+<v Dana Lee>We'll handle that when it comes up.
+
+00:11:22.200 --> 00:11:23.400
+<v Priya Nair>OK.
+
+00:11:24.000 --> 00:11:25.700
+<v Dana Lee>Anything else on on-call?
+
+00:11:28.300 --> 00:11:31.800
+<v Dana Lee>Good. Let's go to the escalation from Tuesday.
+
+00:11:32.400 --> 00:11:38.500
+<v Dana Lee>One of the large accounts reported that their quarterly report was missing two branches.
+
+00:11:39.100 --> 00:11:44.800
+<v Sam Ortiz>I saw the ticket. It looked like a filter issue on their side.
+
+00:11:45.400 --> 00:11:55.400
+<v Priya Nair>I'm not sure it was. I checked the logs, and the export skipped those branches because their names had an ampersand in them.
+
+00:11:56.000 --> 00:11:59.000
+<v Dana Lee>Oh. That would be on us, then.
+
+00:11:59.600 --> 00:12:06.600
+<v Priya Nair>It would. And there are probably other customers with the same characters in their branch names.
+
+00:12:07.200 --> 00:12:08.400
+<v Sam Ortiz>How many?
+
+00:12:09.000 --> 00:12:13.800
+<v Priya Nair>I didn't check yet. I only had the one account's logs.
+
+00:12:14.400 --> 00:12:17.000
+<v Dana Lee>Who can check across all accounts?
+
+00:12:19.600 --> 00:12:25.300
+<v Sam Ortiz>It's a query on the production replica. Anyone with access can run it.
+
+00:12:25.900 --> 00:12:27.100
+<v Dana Lee>Right.
+
+00:12:27.700 --> 00:12:30.300
+<v Kai Moreno>I don't have replica access yet.
+
+00:12:30.900 --> 00:12:32.100
+<v Dana Lee>OK.
+
+00:12:32.700 --> 00:12:37.900
+<v Priya Nair>I think we should tell the account managers before customers find it.
+
+00:12:38.500 --> 00:12:45.000
+<v Sam Ortiz>Let's confirm it first. We don't want to send a scary note for something small.
+
+00:12:45.600 --> 00:12:47.300
+<v Dana Lee>Yes, let's confirm first.
+
+00:12:47.900 --> 00:12:49.200
+<v Priya Nair>Who's confirming, though?
+
+00:12:52.800 --> 00:12:55.800
+<v Dana Lee>Let's see who has time this week.
+
+00:12:56.400 --> 00:12:58.600
+<v Priya Nair>It's been open since Tuesday.
+
+00:12:59.200 --> 00:13:03.100
+<v Sam Ortiz>I'm on call this week, so I'm already stretched.
+
+00:13:03.700 --> 00:13:04.900
+<v Dana Lee>Understood.
+
+00:13:05.500 --> 00:13:10.700
+<v Priya Nair>I can run the query if someone reviews it. It touches production.
+
+00:13:11.300 --> 00:13:15.200
+<v Dana Lee>That makes sense. Does anyone want to review it?
+
+00:13:18.800 --> 00:13:24.000
+<v Kai Moreno>I could look at it, but I don't know the replica schema.
+
+00:13:24.600 --> 00:13:25.800
+<v Dana Lee>Mm.
+
+00:13:26.400 --> 00:13:29.900
+<v Sam Ortiz>I'll try to look at it after on-call.
+
+00:13:30.500 --> 00:13:31.800
+<v Priya Nair>That's next Tuesday.
+
+00:13:32.400 --> 00:13:33.600
+<v Sam Ortiz>Right.
+
+00:13:34.200 --> 00:13:38.500
+<v Dana Lee>OK, let's leave it with Priya and Sam for now.
+
+00:13:39.100 --> 00:13:41.300
+<v Priya Nair>So it waits until Tuesday?
+
+00:13:40.400 --> 00:13:47.400
+<v Dana Lee>Let's take it offline. We're running short on time and I want to close the roadmap.
+
+00:13:48.000 --> 00:13:49.200
+<v Priya Nair>OK.
+
+00:13:49.800 --> 00:13:52.800
+<v Dana Lee>Back to the roadmap. Where are we?
+
+00:13:53.400 --> 00:13:56.900
+<v Sam Ortiz>Same place. Exports and mobile, in my view.
+
+00:13:57.500 --> 00:14:00.500
+<v Priya Nair>Tests on the export path, then exports.
+
+00:14:01.100 --> 00:14:12.000
+<v Dana Lee>Let me propose something. Scheduled exports, built together with tests on the export path. The mobile view goes in if there's time at the end.
+
+00:14:12.600 --> 00:14:14.300
+<v Sam Ortiz>And the permissions rework?
+
+00:14:14.900 --> 00:14:16.100
+<v Dana Lee>Next quarter.
+
+00:14:16.700 --> 00:14:22.800
+<v Sam Ortiz>I can live with that, but the mobile view should be a firm second.
+
+00:14:23.400 --> 00:14:31.200
+<v Priya Nair>I can live with it if the tests come first in the plan, not alongside at the end.
+
+00:14:31.800 --> 00:14:37.900
+<v Sam Ortiz>If tests come first, exports start in week five. That's late for the renewals.
+
+00:14:38.500 --> 00:14:43.700
+<v Priya Nair>If tests come last, they don't happen. That's what happened last quarter.
+
+00:14:44.300 --> 00:14:53.900
+<v Dana Lee>What if the first two weeks are tests on the rounding and branch code only, then exports with tests as we go?
+
+00:14:54.500 --> 00:14:56.700
+<v Sam Ortiz>Two weeks I can sell.
+
+00:14:57.300 --> 00:15:04.300
+<v Priya Nair>Two weeks covers the worst of it. The branch name bug would be in scope too.
+
+00:15:04.900 --> 00:15:14.000
+<v Dana Lee>Good. Then that's the plan: two weeks of tests on the export path, then scheduled exports, mobile view if there's room.
+
+00:15:14.600 --> 00:15:15.800
+<v Sam Ortiz>Agreed.
+
+00:15:16.400 --> 00:15:17.600
+<v Priya Nair>Agreed.
+
+00:15:18.200 --> 00:15:19.400
+<v Dana Lee>Kai?
+
+00:15:20.000 --> 00:15:23.000
+<v Kai Moreno>Fine with me. And the ledger prototype?
+
+00:15:23.600 --> 00:15:28.400
+<v Dana Lee>After exports, if there's room. Let's revisit in the mid-quarter check.
+
+00:15:29.000 --> 00:15:30.200
+<v Kai Moreno>OK.
+
+00:15:30.800 --> 00:15:36.500
+<v Sam Ortiz>Who writes the export tests? I'd like to stay on the exports themselves.
+
+00:15:37.100 --> 00:15:41.400
+<v Priya Nair>I'll take the tests. I know the rounding code best.
+
+00:15:42.000 --> 00:15:43.200
+<v Dana Lee>Thanks, Priya.
+
+00:15:43.800 --> 00:15:47.700
+<v Priya Nair>I'd like a second person to review them, though.
+
+00:15:48.300 --> 00:15:49.500
+<v Sam Ortiz>I'll review.
+
+00:15:50.100 --> 00:15:55.300
+<v Dana Lee>Good. Kai, could you help with the email part of scheduled exports?
+
+00:15:55.900 --> 00:15:57.100
+<v Kai Moreno>Sure.
+
+00:15:57.700 --> 00:16:05.100
+<v Dana Lee>Let's talk about the customer side for a minute. How do we tell finance about the plan?
+
+00:16:05.700 --> 00:16:10.900
+<v Sam Ortiz>I'll present it at their Monday meeting. They'll be happy about exports.
+
+00:16:11.500 --> 00:16:17.200
+<v Priya Nair>Mention the two test weeks, please. Otherwise they'll ask why exports start late.
+
+00:16:17.800 --> 00:16:21.700
+<v Sam Ortiz>I'll mention that we're hardening the export path first.
+
+00:16:22.300 --> 00:16:23.500
+<v Priya Nair>Thanks.
+
+00:16:24.100 --> 00:16:28.900
+<v Kai Moreno>Will finance want the ledger figures in the scheduled exports eventually?
+
+00:16:29.500 --> 00:16:32.100
+<v Sam Ortiz>Probably. One step at a time.
+
+00:16:32.700 --> 00:16:39.200
+<v Kai Moreno>Right. I only ask because the format would change if we switch to the API.
+
+00:16:39.800 --> 00:16:43.300
+<v Dana Lee>Let's park that. It depends on the prototype.
+
+00:16:43.900 --> 00:16:45.100
+<v Kai Moreno>OK.
+
+00:16:45.700 --> 00:16:52.200
+<v Dana Lee>Let's also talk about the release cadence. We've been doing one big release a month.
+
+00:16:52.800 --> 00:16:56.700
+<v Sam Ortiz>I'd keep it. Customers know when to expect changes.
+
+00:16:57.300 --> 00:17:01.200
+<v Priya Nair>Smaller releases would have caught the rounding issue earlier.
+
+00:17:01.800 --> 00:17:06.100
+<v Sam Ortiz>Smaller releases mean more release notes and more support questions.
+
+00:17:06.700 --> 00:17:08.900
+<v Priya Nair>They also mean smaller surprises.
+
+00:17:09.500 --> 00:17:13.000
+<v Dana Lee>Do we need to change it this quarter?
+
+00:17:13.600 --> 00:17:14.900
+<v Sam Ortiz>I'd say no.
+
+00:17:15.500 --> 00:17:19.400
+<v Priya Nair>I'd say yes, for the export work at least.
+
+00:17:20.000 --> 00:17:27.400
+<v Dana Lee>Let's try it: the export work ships every two weeks behind a flag; the rest stays monthly.
+
+00:17:28.000 --> 00:17:29.700
+<v Sam Ortiz>Behind a flag, fine.
+
+00:17:30.300 --> 00:17:31.500
+<v Priya Nair>That works.
+
+00:17:32.100 --> 00:17:36.400
+<v Dana Lee>Good. Kai, does a flag work for the email part?
+
+00:17:37.000 --> 00:17:41.300
+<v Kai Moreno>Yes, the email part can sit behind the same flag.
+
+00:17:41.900 --> 00:17:43.100
+<v Dana Lee>Great.
+
+00:17:43.700 --> 00:17:50.700
+<v Dana Lee>A quick word about hiring. We have approval for one more engineer from the second month.
+
+00:17:51.300 --> 00:17:52.600
+<v Sam Ortiz>That's great news.
+
+00:17:53.200 --> 00:17:54.400
+<v Priya Nair>Finally.
+
+00:17:55.000 --> 00:18:02.800
+<v Dana Lee>I'd like each of you to think about what profile we need most. We'll discuss it next week.
+
+00:18:03.400 --> 00:18:06.900
+<v Sam Ortiz>Front-end, I'd say. The mobile view needs it.
+
+00:18:07.500 --> 00:18:11.400
+<v Priya Nair>Someone who likes testing would help me a lot.
+
+00:18:12.000 --> 00:18:17.700
+<v Kai Moreno>Someone who has worked with financial data would be useful for the ledger.
+
+00:18:18.300 --> 00:18:21.300
+<v Dana Lee>Noted, all three. We'll pick next week.
+
+00:18:21.900 --> 00:18:26.700
+<v Dana Lee>Next, documentation. Support says our help pages lag behind every release.
+
+00:18:27.300 --> 00:18:31.200
+<v Sam Ortiz>They do. We write them last, when everyone's tired.
+
+00:18:31.800 --> 00:18:35.700
+<v Priya Nair>Half the pages still show the old export screen.
+
+00:18:36.300 --> 00:18:38.000
+<v Dana Lee>What would fix it?
+
+00:18:38.600 --> 00:18:44.300
+<v Sam Ortiz>A help-page check in the release list. No release without the pages updated.
+
+00:18:44.900 --> 00:18:48.400
+<v Priya Nair>That only works if someone owns the list.
+
+00:18:49.000 --> 00:18:51.600
+<v Sam Ortiz>Whoever runs the release owns it.
+
+00:18:52.200 --> 00:18:54.400
+<v Priya Nair>Then it's you most months.
+
+00:18:55.000 --> 00:18:56.700
+<v Sam Ortiz>Then it's me. Fine.
+
+00:18:57.300 --> 00:19:04.300
+<v Kai Moreno>We could generate the screenshots from the test runs. Then they'd never be out of date.
+
+00:19:04.900 --> 00:19:07.100
+<v Dana Lee>Let's start with the checklist.
+
+00:19:07.700 --> 00:19:12.000
+<v Kai Moreno>The tooling is mostly there already, from the ledger tests.
+
+00:19:12.600 --> 00:19:16.500
+<v Sam Ortiz>A checklist is simpler. We can do it tomorrow.
+
+00:19:17.100 --> 00:19:20.100
+<v Dana Lee>Yes, let's keep it simple for now.
+
+00:19:20.700 --> 00:19:21.900
+<v Kai Moreno>OK.
+
+00:19:22.500 --> 00:19:27.700
+<v Priya Nair>Should support review the pages before release? They hear the questions first.
+
+00:19:28.300 --> 00:19:31.300
+<v Sam Ortiz>That adds a day to every release.
+
+00:19:31.900 --> 00:19:37.100
+<v Priya Nair>A day is less than the week of tickets we get after.
+
+00:19:37.700 --> 00:19:41.200
+<v Sam Ortiz>Not every release causes a week of tickets.
+
+00:19:41.800 --> 00:19:43.500
+<v Priya Nair>The last three did.
+
+00:19:44.100 --> 00:19:48.900
+<v Dana Lee>Let's ask support what they'd want. Priya, can you ask them?
+
+00:19:49.500 --> 00:19:51.700
+<v Priya Nair>Yes, I'll ask this week.
+
+00:19:52.300 --> 00:19:53.500
+<v Dana Lee>Good.
+
+00:19:54.100 --> 00:20:01.100
+<v Kai Moreno>Another option for the pages: link them from the app, so customers find the right one.
+
+00:20:01.700 --> 00:20:04.300
+<v Sam Ortiz>Sales asked for that too, actually.
+
+00:20:04.900 --> 00:20:09.200
+<v Dana Lee>Sam, could you add it to the mobile view notes?
+
+00:20:09.800 --> 00:20:11.000
+<v Sam Ortiz>Sure.
+
+00:20:11.600 --> 00:20:14.600
+<v Kai Moreno>I meant the desktop app as well.
+
+00:20:15.200 --> 00:20:17.800
+<v Dana Lee>Let's see after the mobile view.
+
+00:20:18.400 --> 00:20:19.600
+<v Kai Moreno>OK.
+
+00:20:20.200 --> 00:20:26.700
+<v Dana Lee>One more on support. The queue has a lot of tickets older than two weeks.
+
+00:20:27.300 --> 00:20:30.300
+<v Sam Ortiz>Most are feature requests filed as bugs.
+
+00:20:30.900 --> 00:20:37.900
+<v Priya Nair>Some are real, though. The branch one sat there for three days before anyone read it.
+
+00:20:38.500 --> 00:20:44.200
+<v Dana Lee>Let's have the on-call person close or relabel anything older than two weeks.
+
+00:20:44.800 --> 00:20:46.500
+<v Sam Ortiz>On top of triage?
+
+00:20:47.100 --> 00:20:50.100
+<v Dana Lee>It's mostly relabeling. It should go fast.
+
+00:20:50.700 --> 00:20:51.900
+<v Sam Ortiz>OK.
+
+00:20:52.500 --> 00:20:53.700
+<v Priya Nair>Fine.
+
+00:20:54.300 --> 00:20:55.500
+<v Kai Moreno>Sure.
+
+00:20:56.100 --> 00:21:03.500
+<v Dana Lee>We have about ten minutes. Let me go through the action items, and then an open round.
+
+00:21:04.100 --> 00:21:12.400
+<v Dana Lee>One: Priya writes the note to the account managers about the rounding change, I check the wording, by Thursday.
+
+00:21:13.000 --> 00:21:14.200
+<v Priya Nair>Yes.
+
+00:21:14.800 --> 00:21:22.200
+<v Dana Lee>Two: we request the staging copy at the start of every cycle. I'll send that request today.
+
+00:21:22.800 --> 00:21:26.300
+<v Dana Lee>Three: Sam drafts release notes during the cycle.
+
+00:21:26.900 --> 00:21:28.100
+<v Sam Ortiz>Yes.
+
+00:21:28.700 --> 00:21:35.700
+<v Dana Lee>Four: Kai joins on-call from the first of next month, one week in three, triage included.
+
+00:21:36.300 --> 00:21:37.500
+<v Kai Moreno>Yes.
+
+00:21:38.100 --> 00:21:41.100
+<v Dana Lee>Five: Sam updates the runbook next week.
+
+00:21:41.700 --> 00:21:43.900
+<v Sam Ortiz>I said maybe. I'll try.
+
+00:21:44.500 --> 00:21:52.800
+<v Dana Lee>Let's say you'll try. Six: Priya writes tests on the export path for the first two weeks, Sam reviews.
+
+00:21:53.400 --> 00:21:54.600
+<v Priya Nair>Yes.
+
+00:21:55.200 --> 00:21:56.400
+<v Sam Ortiz>Yes.
+
+00:21:57.000 --> 00:22:02.700
+<v Dana Lee>Seven: Sam presents the plan to finance on Monday, including the test weeks.
+
+00:22:03.300 --> 00:22:04.500
+<v Sam Ortiz>Yes.
+
+00:22:05.100 --> 00:22:09.400
+<v Dana Lee>Eight: export work ships every two weeks behind a flag.
+
+00:22:10.000 --> 00:22:11.700
+<v Dana Lee>Did I miss anything?
+
+00:22:12.300 --> 00:22:16.200
+<v Priya Nair>The branch name escalation. It's not on the list.
+
+00:22:16.800 --> 00:22:22.000
+<v Dana Lee>Right. Let's put it down as: Priya and Sam look into it.
+
+00:22:22.600 --> 00:22:27.400
+<v Priya Nair>Can we put a date on it? Customers are affected now.
+
+00:22:28.000 --> 00:22:29.700
+<v Sam Ortiz>After on-call, so Tuesday.
+
+00:22:30.300 --> 00:22:35.100
+<v Priya Nair>Could the query run before that? I can write it today.
+
+00:22:35.700 --> 00:22:41.400
+<v Dana Lee>Let's leave it at Tuesday. Sam needs to be there for the review.
+
+00:22:42.000 --> 00:22:43.200
+<v Priya Nair>OK.
+
+00:22:43.800 --> 00:22:49.900
+<v Kai Moreno>I could learn the replica schema this week, so I could review next time.
+
+00:22:50.500 --> 00:22:54.800
+<v Dana Lee>Good idea. Let's set that up after the on-call change.
+
+00:22:55.400 --> 00:22:56.600
+<v Kai Moreno>OK.
+
+00:22:57.200 --> 00:23:00.200
+<v Dana Lee>Open round. Anything anyone wants to raise?
+
+00:23:00.800 --> 00:23:06.000
+<v Sam Ortiz>Just a thank-you for the on-call change. It's been a rough month.
+
+00:23:06.600 --> 00:23:07.900
+<v Dana Lee>Glad it helps.
+
+00:23:08.500 --> 00:23:15.500
+<v Kai Moreno>I'd like to come back to shadowing someone on call before my first week, if possible.
+
+00:23:16.100 --> 00:23:19.100
+<v Dana Lee>Sure, we can talk after the meeting.
+
+00:23:19.700 --> 00:23:20.900
+<v Kai Moreno>Thanks.
+
+00:23:21.500 --> 00:23:32.800
+<v Priya Nair>One thing from me. I'd like us to try a short written proposal for big roadmap items next time, so we argue less in the meeting.
+
+00:23:33.400 --> 00:23:35.600
+<v Sam Ortiz>Less arguing would be nice.
+
+00:23:36.200 --> 00:23:43.200
+<v Priya Nair>With both sides written down, we could read them before and use the meeting to decide.
+
+00:23:43.800 --> 00:23:48.100
+<v Dana Lee>I like that. Let's try it for the next planning.
+
+00:23:48.700 --> 00:23:51.700
+<v Sam Ortiz>As long as it's short. One page.
+
+00:23:52.300 --> 00:23:54.000
+<v Priya Nair>One page is fine.
+
+00:23:54.600 --> 00:23:57.600
+<v Dana Lee>One page, sent two days before. Good.
+
+00:23:58.200 --> 00:23:59.400
+<v Dana Lee>Anything else?
+
+00:24:02.000 --> 00:24:08.500
+<v Dana Lee>Then let's do a quick round. How was this meeting for you? One sentence each.
+
+00:24:09.100 --> 00:24:13.900
+<v Sam Ortiz>Productive. We got a plan, even if it took a while.
+
+00:24:14.500 --> 00:24:20.200
+<v Priya Nair>Better at the end than the middle. I'd like the escalation handled faster.
+
+00:24:20.800 --> 00:24:24.700
+<v Kai Moreno>Good. I learned a lot about the export module.
+
+00:24:25.300 --> 00:24:32.300
+<v Dana Lee>Thanks. For me, it was useful, and I'll try to cut the debates shorter next time.
+
+00:24:32.900 --> 00:24:40.300
+<v Dana Lee>One last reminder: the mid-quarter check is in six weeks. Bring what's slipped, not just what's done.
+
+00:24:40.900 --> 00:24:42.100
+<v Sam Ortiz>Will do.
+
+00:24:42.700 --> 00:24:43.900
+<v Priya Nair>OK.
+
+00:24:44.500 --> 00:24:45.700
+<v Kai Moreno>Sure.
+
+00:24:46.300 --> 00:24:48.900
+<v Dana Lee>Thanks, everyone. See you on Monday.
+
+00:24:49.500 --> 00:24:50.700
+<v Sam Ortiz>Thanks, bye.
+
+00:24:51.300 --> 00:24:52.500
+<v Priya Nair>Bye.
+
+00:24:53.100 --> 00:24:54.300
+<v Kai Moreno>Bye.

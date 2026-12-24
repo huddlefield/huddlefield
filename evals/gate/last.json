@@ -1,0 +1,61 @@
+﻿{
+  "$comment": "Written by the local eval gate (pwsh -NoProfile -File scripts/eval-gate.ps1, paid; ADR 0014). The pre-push hook refuses a v* tag unless this passed on today\u0027s prompt files.",
+  "date": "2026-11-20",
+  "commit": "9a897454026a32aa4454d364b3c103d2bf21e909",
+  "inputs_sha256": "f055eeadf5072cc81e85326130959fff2b5e6c9334d6cb7f4d2dcb64a643e7d8",
+  "model": "claude-sonnet-5-5",
+  "reps": 3,
+  "lens_live_tests": "passed",
+  "passed": true,
+  "metrics": {
+    "fit": {
+      "baseline": 0.5,
+      "floor": 0.2957,
+      "run": 0.5,
+      "ok": true
+    },
+    "kept": {
+      "baseline": 1,
+      "floor": 0.98,
+      "run": 1,
+      "ok": true
+    },
+    "pair_ok": {
+      "baseline": 0.5833,
+      "floor": 0.3818,
+      "run": 0.5833,
+      "ok": true
+    },
+    "grounded": {
+      "baseline": 1,
+      "floor": 0.98,
+      "run": 1,
+      "ok": true
+    },
+    "precision": {
+      "baseline": 0.7118,
+      "floor": 0.6188,
+      "run": 0.7118,
+      "ok": true
+    },
+    "numbers_exact": {
+      "baseline": 1,
+      "floor": 0.98,
+      "run": 1,
+      "ok": true
+    },
+    "behaviour_only": {
+      "baseline": 0.9861,
+      "floor": 0.9589,
+      "run": 0.9861,
+      "ok": true
+    },
+    "supported": {
+      "baseline": 0.7083,
+      "floor": 0.5544,
+      "run": 0.6389,
+      "ok": true
+    }
+  },
+  "estimated_cost_usd": 1.3274
+}

@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "description": "One finding per utterance that carries an act; utterances without an act are left out.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "participants", "evidence", "rationale", "confidence"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": ["move", "follow", "oppose", "bystand"],
+            "description": "The act the utterance performs."
+          },
+          "participants": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": { "type": "string" },
+            "description": "The speaker's pseudonym, e.g. [\"P2\"]."
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": { "type": "string" },
+            "description": "First the coded utterance's id, then the id of the utterance it responds to, if clear."
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "One short sentence on what the utterance does in the conversation."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": ["low", "medium", "high"],
+            "description": "Low when the act is ambiguous or the utterance does two things."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["observations"],
+  "properties": {
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "description": "One to five observations about how the meeting went, most telling first; fewer when little was found.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "participants", "evidence", "pattern"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "One or two sentences on what happened, in terms of acts and numbers from the lens results."
+          },
+          "participants": {
+            "type": "array",
+            "maxItems": 6,
+            "items": { "type": "string" },
+            "description": "The pseudonyms the observation is about, e.g. [\"P1\", \"P3\"]; empty for the group as a whole."
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": { "type": "string" },
+            "description": "Utterance ids from the examples' evidence or the patterns' utterances that show it."
+          },
+          "pattern": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "The detector id of the detected pattern this observation describes, e.g. action-modes.untested_agreement; empty when it describes none."
+          }
+        }
+      }
+    }
+  }
+}

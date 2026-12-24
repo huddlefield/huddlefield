@@ -1,0 +1,26 @@
+{
+  "id": "fixture-action-modes-01",
+  "title": "Offsite planning (synthetic)",
+  "startTime": null,
+  "source": "synthetic",
+  "language": "en",
+  "participants": [
+    { "id": "alex", "displayLabel": "Alex Rivera", "pseudonym": null, "role": "Facilitator" },
+    { "id": "bea", "displayLabel": "Bea Novak", "pseudonym": null, "role": "Member" },
+    { "id": "chen", "displayLabel": "Chen Wu", "pseudonym": null, "role": "Member" }
+  ],
+  "utterances": [
+    { "id": "u0001", "participantId": "alex", "startSeconds": 0, "endSeconds": 12, "text": "Let's decide where the team offsite happens.", "overlap": false },
+    { "id": "u0002", "participantId": "bea", "startSeconds": 13, "endSeconds": 20, "text": "Yes, I can collect options by Friday.", "overlap": false },
+    { "id": "u0003", "participantId": "alex", "startSeconds": 21, "endSeconds": 30, "text": "Let's book the lake hotel, it worked last year.", "overlap": false },
+    { "id": "u0004", "participantId": "bea", "startSeconds": 31, "endSeconds": 36, "text": "Sounds good, I'll ask for a quote.", "overlap": false },
+    { "id": "u0005", "participantId": "chen", "startSeconds": 37, "endSeconds": 40, "text": "Okay.", "overlap": false },
+    { "id": "u0006", "participantId": "alex", "startSeconds": 41, "endSeconds": 55, "text": "And let's make it three days instead of two.", "overlap": false },
+    { "id": "u0007", "participantId": "bea", "startSeconds": 56, "endSeconds": 60, "text": "Great, three days then.", "overlap": false },
+    { "id": "u0008", "participantId": "chen", "startSeconds": 61, "endSeconds": 80, "text": "Can I point something out? We've agreed to everything in a couple of minutes and nobody has raised a single concern.", "overlap": false },
+    { "id": "u0009", "participantId": "chen", "startSeconds": 81, "endSeconds": 100, "text": "Three days doubles the budget, and we cut travel money last month.", "overlap": false },
+    { "id": "u0010", "participantId": "alex", "startSeconds": 101, "endSeconds": 125, "text": "Fair point. Let's keep two days and use the savings for a workshop.", "overlap": false },
+    { "id": "u0011", "participantId": "bea", "startSeconds": 126, "endSeconds": 150, "text": "That works for me, I'll update the quote.", "overlap": false }
+  ],
+  "adapterWarnings": []
+}

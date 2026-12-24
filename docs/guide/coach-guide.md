@@ -1,0 +1,145 @@
+# Coach guide
+
+This guide is for a coach or facilitator who analyses their own team's meetings. Start with
+[Get started](get-started.md) on the synthetic sample before using it with real people.
+
+## What Huddlefield is for, and what it isn't
+
+**Intended use:** a coach's own team-development work with the team's agreement. Huddlefield is **not** for hiring,
+promotion, pay, discipline, performance rating or any decision about a person. Don't use its results for those
+purposes, and don't give results to someone who would. The consent form (template v3) tells each person the same.
+
+What it does:
+
+- It reads a **written transcript** (WebVTT). It never uses audio, video, voice or faces.
+- It counts turn-taking: talk share, turns, interruptions and questions. This is code only, with no model.
+- With a **lens**, it asks Claude to code what each person *does* in the conversation (proposes, supports,
+  challenges, observes; how replies build on or ignore each other). It never labels personality, character,
+  feelings or mental health, and it makes no diagnoses.
+- It shows trends across stored meetings and suggests things to try from a fixed playbook.
+
+## Before the first real meeting: your duties
+
+Huddlefield runs on your computer. Its maintainers provide software only: they receive none of your data and are
+neither controller nor processor. Whoever decides to analyse the team carries the data-protection duties. That is
+you, or the organisation that commissions the coaching.
+
+- **Decide who the controller is** (you, the organisation, or both) and write it on the consent form.
+- **Choose a lawful basis.** Huddlefield is built around consent per person and per scope. In an employment setting,
+  consent is often not considered freely given, and the controller may need another basis, such as legitimate
+  interests with a balancing test, or a works-council agreement. Consent recorded in Huddlefield is a safeguard;
+  it doesn't decide your lawful basis.
+- **Run a DPIA where it is required.** Systematic analysis of how employees behave is on many regulators' lists.
+- **Tell people what happens**: who is responsible, the contact, the basis, how long results are kept, who receives
+  data (Anthropic, possibly in the US) and their rights. Template v3 has blanks for each.
+- **Use Claude under commercial terms.** Lenses and suggestions use your API key, which is under Anthropic's
+  commercial terms and data processing addendum. If you connect a Claude app through the MCP server (below), use a
+  business plan (Claude Team or Enterprise) or the API, **never a personal Free, Pro or Max plan**.
+- **Answer requests from the people in your team.** For access, use `people list`, `consent list`, `trend person`
+  and your stored reports. For withdrawal, see [Withdrawal](#withdrawal). There is no export command yet.
+
+These notes are not legal advice. Have your setup checked for your jurisdiction.
+
+## The workflow
+
+1. `workspace init <team>`: one workspace per team, in the local store (`~/.huddlefield/huddlefield.db`, or
+   `--db <path>`).
+2. `people new <label> --team <team> [--name <name>]`: add each person once. They get a pseudonym (P1, P2, …).
+   A different label in a later transcript is linked with `people link <label> --to P3`. Two records of one person
+   are merged with `people merge`. Identity is always your decision, never a model's.
+3. Consent per person (next section).
+4. `analyze <file.vtt> --team <team> --date <yyyy-mm-dd>`: links the speakers first and stops, listing the
+   commands to run, if a label is not linked or someone lacks consent. It prints the report and stores the
+   session's numbers and lens results. A re-run of the same file replaces them.
+5. Over time, use `trend person <P3|name> --team <team>` and the report's "Across sessions" and "Suggestions" sections.
+
+## Consent
+
+Every analysis checks, in code, each person's newest consent record against the scopes it needs. Records are
+append-only: a new record replaces the old one going forward, and the history stays.
+
+| Scope | Allows |
+| --- | --- |
+| `group` | Being counted in team totals (turn-taking) |
+| `role_profile` | Conversation roles per person, and trends (the `action-modes` and `interaction-field` lenses) |
+| `pairs` | Patterns between two people (the `reply-relations` lens) |
+| `suggestions_about_me` | Suggestions that name the person |
+| `transcript_retention` | Keeping their words (recorded, but nothing keeps text yet) |
+
+### The forms are samples
+
+`consent new --person <p> --team <team>` prints the current form (template v3) for one person. **The templates are
+sample wording, not a legally checked form.** Fill in the blanks (controller, contact, lawful basis, retention,
+transfer safeguard, supervisory authority), adapt it to your setting and language, and have it checked for your
+jurisdiction. Templates are never edited once used: each record names the version the person agreed to.
+
+### Three kinds of evidence
+
+Each command also takes `--team <team>`. `record` and `verbal` take `--person <P3|name>`; `attest` takes one
+`--person` for each named person.
+
+| Command | Evidence | Use it when |
+| --- | --- | --- |
+| `consent record --file <signed.pdf> --scopes … --template v3` | A signed form (Huddlefield keeps a copy and its hash) | Always, where you can |
+| `consent verbal --scopes … --statement "…" --template v3` | Verbal consent, recorded by you (weaker) | You read the form's wording to the person and they agreed |
+| `consent attest --scopes … --source "…" --person <p>… --members-informed --template v3` | Your attestation of an outside agreement (weakest) | A coaching agreement already covers named people |
+
+The report footer says which kind each analysis relied on. A person's own choice always wins over an attestation.
+
+### Withdrawal
+
+`consent withdraw --person <p> --team <team>` takes effect at once. It deletes that person's per-session numbers,
+pair rows, and every finding and pattern that names them. Some things stay:
+
+- session totals, as anonymous team totals;
+- the person and their consent records (the audit trail);
+- the transcript's file name, so name files without people's names;
+- reports you already printed, and copies a Claude app already received.
+
+To withdraw only some scopes, record new consent with the scopes the person keeps.
+
+## Lenses
+
+`analyze … --lens action-modes` (repeatable) adds a lens section to the report. Each lens call sends **redacted,
+pseudonymised text** to Claude. Names Huddlefield recognises (the linked people's names and aliases) become P1,
+P2…, email addresses and phone numbers are removed, and the
+name-to-pseudonym map never leaves your computer. The text still contains what people said. **Each lens run costs
+money** on your API key. The report's usage footer shows the tokens.
+
+| Lens | What it codes | Scope |
+| --- | --- | --- |
+| `action-modes` | Four conversational actions: move, follow, oppose, bystand (after Kantor, 2012; not affiliated with The Kantor Institute) | `role_profile` |
+| `interaction-field` | The direction of each act on three dimensions, after Bales & Cohen (1979); not affiliated with SYMLOG Consulting Group | `role_profile` |
+| `reply-relations` | How each reply relates to an earlier one: builds on, agrees, challenges, dismisses, ignores | `pairs` |
+
+Lenses need a meeting of at least two minutes. Every finding must cite utterances from the transcript, and a finding
+without valid evidence is dropped. With two or more lenses, the report adds a short cited summary.
+
+A long meeting is sent in parts of at most 150 new utterances; each part after the first also starts with a few lines
+from the one before, for context. The cost grows with the meeting's length: a lens on a one-hour meeting makes several calls, not one. The
+synthetic `samples/team-planning-long.vtt` (25 minutes, 323 utterances, four speakers) goes in three parts per lens.
+
+## Trends and suggestions
+
+Once a person has two or more stored sessions, the report adds "Across sessions". It also adds a coach-only
+"Suggestions" section, listing playbook entries whose triggers match the stored numbers. This is code only and
+free. `--suggest` asks Claude to pick remedies for up to two matches (paid, only when something matches). Each later
+`analyze` checks earlier suggestions against the new numbers: improved, unchanged or worse.
+
+## Using results in a Claude app (MCP)
+
+`huddlefield mcp --team <team>` serves one workspace, read-only, to Claude Desktop or Claude Code. It returns only
+pseudonyms and numbers, and checks consent on every call. Only people whose newest consent is on template v2 or
+later appear. Use a **Claude Team or Enterprise plan or the API** here, not a personal plan. The app must not be able
+to read the store's folder (`~/.huddlefield/`). Setup and deny rules: [Using Huddlefield from Claude apps](../mcp-clients.md).
+
+The optional assistant (`huddlefield-assistant`) drafts a debrief from the same tools: see [Install](install.md#the-assistant-optional).
+
+## Good practice
+
+- Share what you'll do with the team before the first meeting, and the reports' purpose afterwards.
+- Talk about roles and patterns, never about who someone "is".
+- Keep transcripts and reports on your own computer, and delete transcripts you no longer need.
+- Practise on the synthetic samples, never on a real transcript, when trying things out.
+
+Huddlefield uses Claude, by Anthropic. It is not affiliated with or endorsed by Anthropic.

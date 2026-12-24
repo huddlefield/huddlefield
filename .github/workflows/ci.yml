@@ -1,0 +1,401 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# ADR 0014, M7 Step 5: no token scope by default; each job names its own (scripts/check-workflows.ps1).
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      # M8: tests create a SQLite file per test in the temp folder; on the Windows runner's C: drive each commit's
+      # flush is slow (Store tests 3 m 30 s against 3 s on Ubuntu; Defender exclusions changed nothing). RUNNER_TEMP
+      # is on the workspace drive and emptied after the job.
+      - name: Temp folder on the workspace drive
+        if: runner.os == 'Windows'
+        run: |
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "Temp folder: $env:RUNNER_TEMP"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Two commits deep, so a pull request's merge commit has its base parent (HEAD^1) for the migration check.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # ADR 0013, M6 Step 5: Claude Code reaches the store only through `huddlefield mcp`; its file tools are denied the
+      # store's folders, so a Claude app can't read names or consent records around the server's checks.
+      - name: MCP client setup
+        run: |
+          $mcp = Get-Content .mcp.json -Raw | ConvertFrom-Json
+          $servers = @($mcp.mcpServers.PSObject.Properties)
+          if ($servers.Count -ne 1 -or $servers[0].Name -ne 'huddlefield') { throw ".mcp.json must register only the huddlefield server." }
+          $server = $servers[0].Value
+          $serverArgs = @($server.args)
+          $split = [array]::IndexOf($serverArgs, '--')
+          $project = [array]::IndexOf($serverArgs, '--project')
+          if ($server.command -ne 'dotnet' -or $project -lt 0 -or $serverArgs[$project + 1] -ne 'src/Huddlefield.Cli' -or
+              $split -lt 0 -or $serverArgs[$split + 1] -ne 'mcp') {
+            throw ".mcp.json must start the repo's 'huddlefield mcp' and nothing else. Args: $($serverArgs -join ' ')" }
+          # The default store must sit in the denied scratch folder, so a fresh clone serves synthetic data only.
+          $db = $serverArgs[[array]::IndexOf($serverArgs, '--db') + 1]
+          if ($db -notmatch '^\$\{HUDDLEFIELD_DB:-\.huddlefield/[^/.][^/]*\}$') { throw ".mcp.json's default --db must be in .huddlefield/: $db" }
+          $permissions = (Get-Content .claude/settings.json -Raw | ConvertFrom-Json).permissions
+          $missing = @('Read(~/.huddlefield/**)', 'Edit(~/.huddlefield/**)', 'Read(./.huddlefield/**)', 'Edit(./.huddlefield/**)',
+            'Bash(sqlite3 *)') | Where-Object { @($permissions.deny) -notcontains $_ }
+          if ($missing) { throw ".claude/settings.json no longer denies the store's folders: $($missing -join ', ')" }
+          # CLI output shows names (it is for the coach), so it runs without a prompt only against the scratch store.
+          $cliPrefix = 'Bash(dotnet run --project src/Huddlefield.Cli'
+          $broad = @($permissions.allow) | Where-Object { $_.StartsWith($cliPrefix) -and -not $_.EndsWith(' --db .huddlefield/*)') }
+          if ($broad) { throw ".claude/settings.json allows the CLI beyond the scratch store: $($broad -join ', ')" }
+          # Quotes too: a quoted value (--note "... --db .huddlefield/x") would otherwise match the allow rule.
+          $guards = @("$cliPrefix *..*)", "$cliPrefix *--db*--db*)", "$cliPrefix *`"*)", "$cliPrefix *'*)") | Where-Object { @($permissions.ask) -notcontains $_ }
+          if ($guards) { throw ".claude/settings.json must ask before these CLI forms: $($guards -join ', ')" }
+          "MCP client setup checked."
+
+      # ADR 0014: the paid PR review stays headless, read-only and capped; API access (OIDC) and the write token never
+      # share a job.
+      - name: Claude review limits
+        run: |
+          pwsh -NoProfile -File scripts/check-claude-review.ps1
+          pwsh -NoProfile -File scripts/check-claude-review.tests.ps1
+
+      # ADR 0014, M7 Step 5: every workflow keeps least permissions, SHA-pinned GitHub actions and no secrets
+      # (the audit is docs/ci-secrets.md).
+      - name: Workflow limits
+        run: |
+          pwsh -NoProfile -File scripts/check-workflows.ps1
+          pwsh -NoProfile -File scripts/check-workflows.tests.ps1
+
+      # ADR 0018: the `dco` job below runs the check itself on every pull request.
+      - name: Sign-off check script
+        run: pwsh -NoProfile -File scripts/check-dco.tests.ps1
+
+      # M7 Step 4: release.yml takes its notes from the plan marker and learning-log entry of the tagged milestone.
+      - name: Release notes script
+        run: pwsh -NoProfile -File scripts/release-notes.tests.ps1
+
+      # M7 close: the pre-push hook's refusals (main, several tags, a tag that isn't checked out); nothing paid.
+      - name: Pre-push hook
+        run: pwsh -NoProfile -File scripts/pre-push.tests.ps1
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # ADR 0006: a migration on main is never edited, renamed or deleted; a fix is a new migration.
+      - name: Shipped migrations unchanged
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        run: |
+          # HEAD is the PR's merge commit and HEAD^1 the base it was built on, so the diff shows only this PR's changes.
+          $changed = @(git diff --name-status HEAD^1 HEAD -- src/Huddlefield.Store/Migrations | Where-Object { $_ -notmatch '^A\s' })
+          if ($LASTEXITCODE -ne 0) { throw "git diff failed" }
+          if ($changed.Count -gt 0) {
+            throw "Shipped migrations were changed (only new files are allowed):`n$($changed -join "`n")"
+          }
+
+      - name: Restore
+        run: dotnet restore
+
+      # M8 Step 3 (ADR 0016): THIRD-PARTY-NOTICES.md matches the shipped packages, all on the license allowlist.
+      - name: Third-party notices
+        run: |
+          pwsh -NoProfile -File scripts/third-party-notices.ps1 -Check
+          pwsh -NoProfile -File scripts/third-party-notices.tests.ps1
+
+      - name: Build
+        run: dotnet build -warnaserror -c Release --no-restore
+
+      - name: Test
+        run: dotnet test -c Release --no-build
+
+      # As on a Linux without libicu: accent folding is unavailable, so analyze and redaction must refuse (rule 2).
+      - name: Tests without ICU
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1'
+        run: |
+          $filter = 'FullyQualifiedName~AccentFoldingTests|FullyQualifiedName~AnalyzeWithoutIcuTests|FullyQualifiedName~WithoutIcu_RedactionRefuses'
+          $out = dotnet test -c Release --no-build --filter $filter 2>&1
+          $exit = $LASTEXITCODE
+          $out
+          if ($exit -ne 0) { throw "Tests without ICU failed." }
+          # A renamed test would leave the filter matching nothing: 7 in Core, 1 in Privacy, 1 in Cli must pass.
+          $passed = ($out | Select-String 'Passed:\s+(\d+)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Measure-Object -Sum).Sum
+          if ($passed -ne 9) { throw "Expected 9 tests to pass without ICU, got $passed." }
+
+      - name: Format check
+        run: dotnet format --verify-no-changes --no-restore
+
+      - name: CLI smoke test
+        run: |
+          # analyze needs the team's workspace with every speaker linked and consenting (rule 5), so set one up
+          # in a scratch store first, exactly as a coach would.
+          $db = Join-Path $env:RUNNER_TEMP 'huddlefield-smoke.db'
+          function Invoke-Huddlefield { dotnet run --project src/Huddlefield.Cli -c Release --no-build -- @args --db $db
+            if ($LASTEXITCODE -ne 0) { throw "huddlefield $($args -join ' ') exited with $LASTEXITCODE" } }
+          # The summary over two or more lenses (ADR 0010) needs synthesis/ next to the CLI; a run of it is paid, so only
+          # the folder is checked here (the summary itself is covered by AnalyzeCommandTests).
+          if (-not (Get-ChildItem src/Huddlefield.Cli/bin/Release -Recurse -Filter synthesis.json | Where-Object { $_.Directory.Name -eq 'synthesis' })) {
+            throw "synthesis/synthesis.json is not next to the built CLI." }
+          # analyze matches playbook/ triggers after storing (ADR 0012, M5 Step 4), so the entries must ship too.
+          if (-not (Get-ChildItem src/Huddlefield.Cli/bin/Release -Recurse -Filter entry.schema.json | Where-Object { $_.Directory.Name -eq 'playbook' })) {
+            throw "playbook/entry.schema.json is not next to the built CLI." }
+          # analyze --suggest loads playbook/selection/ for the remedy-selection call (M5 Step 5); a call is paid, so only
+          # the folder is checked here (the call itself is covered by SuggestionStepTests).
+          if (-not (Get-ChildItem src/Huddlefield.Cli/bin/Release -Recurse -Filter selection.json | Where-Object { $_.Directory.Name -eq 'selection' })) {
+            throw "playbook/selection/selection.json is not next to the built CLI." }
+          Invoke-Huddlefield workspace init demo | Out-Null
+          foreach ($speaker in 'Dana Lee', 'Sam Ortiz', 'Priya Nair') {
+            Invoke-Huddlefield people new $speaker --team demo | Out-Null
+            Invoke-Huddlefield consent verbal --person $speaker --team demo --scopes group --statement 'Synthetic sample speaker.' --template v3 | Out-Null
+          }
+          # Verbal consent names the form wording read out (--template, required since M7 Step 0); the MCP server below
+          # needs v2 or later.
+          $consents = Invoke-Huddlefield consent list --team demo
+          if (@($consents | Select-String 'form v(\d+) wording' | Where-Object { [int]$_.Matches[0].Groups[1].Value -ge 2 }).Count -ne 3) {
+            throw "Expected verbal consent on form v2 or later for all three speakers. Output:`n$($consents -join "`n")" }
+          # --suggest calls the model only for a match; nothing matches here, so it needs no API key.
+          $report = Invoke-Huddlefield analyze samples/team-sync.vtt --team demo --suggest 2>&1
+          # The shipped playbook must load; these speakers grant only group and no lens ran, so nothing matches. No
+          # suggestion is stored, so the look-back (M5 Step 6) has nothing to check either, and the report has no
+          # Suggestions section (M5 Step 7).
+          if ($report -match 'no playbook matches this run|playbook skips lens folder|earlier sessions for the playbook|Playbook matches:|Suggestion:|no suggestions? |Check:|check earlier suggestions|check every earlier suggestion|^## Suggestions') { throw "Unexpected playbook note. Output:`n$($report -join "`n")" }
+          if (-not ($report -match '^# Conversation report: demo$')) { throw "Report heading missing. Output:`n$($report -join "`n")" }
+          if (-not ($report -match '^Consent: checked per person before analysis\.$')) { throw "Consent footer missing. Output:`n$($report -join "`n")" }
+          # The intended purpose is stated wherever a user meets the tool (M8 Step 4): the report footer and --help.
+          if (-not ($report -match '^Intended use: a coach''s own team-development work')) { throw "Intended-use line missing from the report. Output:`n$($report -join "`n")" }
+          $help = Invoke-Huddlefield --help
+          if (-not (($help -join ' ') -match 'not for hiring,\s+promotion,\s+pay')) { throw "Intended use missing from --help. Output:`n$($help -join "`n")" }
+          # --model takes only catalog names and is checked before any model call, so this needs no API key.
+          $modelError = dotnet run --project src/Huddlefield.Cli -c Release --no-build -- analyze samples/team-sync.vtt --team demo --lens action-modes --model gpt-5 --db $db 2>&1
+          if ($LASTEXITCODE -ne 1 -or -not ($modelError -match "Unknown model 'gpt-5'\. Available: haiku, sonnet, opus")) { throw "Unknown --model was not rejected. Output:`n$($modelError -join "`n")" }
+          # Without ICU accented names can be neither matched nor redacted, so analyze refuses (M8 Step 5).
+          $env:DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = '1'
+          $icuError = dotnet run --project src/Huddlefield.Cli -c Release --no-build -- analyze samples/team-sync.vtt --team demo --db $db 2>&1
+          $icuExit = $LASTEXITCODE
+          Remove-Item Env:DOTNET_SYSTEM_GLOBALIZATION_INVARIANT
+          if ($icuExit -ne 1 -or -not ($icuError -match "can't match or redact accented names")) { throw "analyze ran without ICU. Output:`n$($icuError -join "`n")" }
+          # analyze exits 0 when stored, 1 on bad input, consent or store errors or a lens failure to fix first, 2 when
+          # a lens's API call failed for a reason a later run can get past (needs the API, so AnalyzeCommandTests
+          # covers it; Invoke-Huddlefield above already fails on anything but 0).
+          # The runner ends a pwsh step with $LASTEXITCODE; the expected 1 above must not fail the step.
+          $global:LASTEXITCODE = 0
+          $report
+
+      - name: MCP smoke test
+        run: |
+          $db = Join-Path $env:RUNNER_TEMP 'huddlefield-smoke.db'
+          # huddlefield mcp (ADR 0013, M6 Steps 2-4): talk to the server over stdio the way a Claude app does, against the
+          # store the CLI smoke test just filled. The built dll is started directly, so nothing but the server writes
+          # to stdout.
+          $cli = Get-ChildItem "src/Huddlefield.Cli/bin/Release" -Recurse -Filter Huddlefield.Cli.dll | Select-Object -First 1
+          function Start-Mcp([string]$team) {
+            $info = [System.Diagnostics.ProcessStartInfo]::new('dotnet')
+            foreach ($a in $cli.FullName, 'mcp', '--team', $team, '--db', $db) { $info.ArgumentList.Add($a) }
+            $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
+            $info.UseShellExecute = $false
+            $info.StandardInputEncoding = [System.Text.UTF8Encoding]::new($false)
+            [System.Diagnostics.Process]::Start($info)
+          }
+          $mcp = Start-Mcp demo
+          $lines = [System.Collections.Generic.List[string]]::new()
+          function Send-Mcp([hashtable]$message) {
+            $mcp.StandardInput.WriteLine(($message | ConvertTo-Json -Compress -Depth 10)); $mcp.StandardInput.Flush()
+            if (-not $message.ContainsKey('id')) { return }
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            while ($true) {
+              $read = $mcp.StandardOutput.ReadLineAsync()
+              if (-not $read.Wait([Math]::Max(0, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)) -or $null -eq $read.Result) {
+                $mcp.Kill(); throw "No answer to $($message.method) within 30 s. Stderr:`n$($mcp.StandardError.ReadToEnd())" }
+              $lines.Add($read.Result)
+              try { $answer = $read.Result | ConvertFrom-Json } catch { throw "stdout line is not JSON: $($read.Result)" }
+              if ($answer.id -eq $message.id) { return $answer }
+            }
+          }
+          $init = Send-Mcp @{ jsonrpc = '2.0'; id = 1; method = 'initialize'; params = @{
+              protocolVersion = '2025-06-18'; capabilities = @{}; clientInfo = @{ name = 'ci-smoke'; version = '1.0' } } }
+          if ($init.result.serverInfo.name -ne 'huddlefield') { throw "Unexpected server info: $($lines[-1])" }
+          # M6 Step 5: the instructions tell the model the user is the coach, who maps pseudonyms to names locally.
+          if (-not ($init.result.instructions -match 'The user is that coach')) { throw "Server instructions missing: $($lines[-1])" }
+          Send-Mcp @{ jsonrpc = '2.0'; method = 'notifications/initialized' } | Out-Null
+          $tools = Send-Mcp @{ jsonrpc = '2.0'; id = 2; method = 'tools/list' }
+          if ((@($tools.result.tools.name) -join ',') -ne 'list_sessions,get_session_metrics,get_findings,compare_sessions') { throw "Unexpected tools: $($lines[-1])" }
+          # get_findings's lens enum comes from the shipped lens.json files read at startup (M6 Step 3b).
+          $findingsTool = @($tools.result.tools) | Where-Object { $_.name -eq 'get_findings' }
+          if (@($findingsTool.inputSchema.properties.lens.enum) -notcontains 'action-modes') { throw "get_findings knows no shipped lenses: $($lines[-1])" }
+          $call = Send-Mcp @{ jsonrpc = '2.0'; id = 3; method = 'tools/call'; params = @{ name = 'list_sessions'; arguments = @{} } }
+          if ($call.result.isError -or $call.result.structuredContent.total -ne 1 -or @($call.result.structuredContent.sessions).Count -ne 1) {
+            throw "Unexpected list_sessions result: $($lines[-1])" }
+          # M6 Step 3: the three speakers grant group, so the session's numbers come back; none grants role_profile, so
+          # each gets a label for this meeting only, never a pseudonym.
+          $sessionId = @($call.result.structuredContent.sessions)[0].id
+          $metrics = Send-Mcp @{ jsonrpc = '2.0'; id = 4; method = 'tools/call'; params = @{ name = 'get_session_metrics'; arguments = @{ session_id = $sessionId } } }
+          if ($metrics.result.isError -or (@($metrics.result.structuredContent.participants.person) -join ',') -ne 'anon-1,anon-2,anon-3') {
+            throw "Unexpected get_session_metrics result: $($lines[-1])" }
+          # No one grants role_profile, so compare_sessions answers P1 exactly as it answers a pseudonym nobody has.
+          $known = Send-Mcp @{ jsonrpc = '2.0'; id = 5; method = 'tools/call'; params = @{ name = 'compare_sessions'; arguments = @{ person = 'P1'; metric = 'turns' } } }
+          $unknown = Send-Mcp @{ jsonrpc = '2.0'; id = 6; method = 'tools/call'; params = @{ name = 'compare_sessions'; arguments = @{ person = 'P99'; metric = 'turns' } } }
+          if (-not $known.result.isError -or $known.result.structuredContent.category -ne 'not_found' -or
+              ($known.result | ConvertTo-Json -Depth 10) -ne ($unknown.result | ConvertTo-Json -Depth 10)) {
+            throw "compare_sessions told P1 and P99 apart: $($lines[-2])`n$($lines[-1])" }
+          # No lens ran on the demo session, so get_findings returns it with nothing in it; a person filter for P1 (no
+          # role_profile) is answered exactly like one for a pseudonym nobody has.
+          $findings = Send-Mcp @{ jsonrpc = '2.0'; id = 7; method = 'tools/call'; params = @{ name = 'get_findings'; arguments = @{ session_id = $sessionId } } }
+          if ($findings.result.isError -or @($findings.result.structuredContent.sessions).Count -ne 1 -or
+              @($findings.result.structuredContent.sessions)[0].findings.Count -ne 0 -or $findings.result.structuredContent.not_shown_consent -ne 0) {
+            throw "Unexpected get_findings result: $($lines[-1])" }
+          $knownFindings = Send-Mcp @{ jsonrpc = '2.0'; id = 8; method = 'tools/call'; params = @{ name = 'get_findings'; arguments = @{ person = 'P1' } } }
+          $unknownFindings = Send-Mcp @{ jsonrpc = '2.0'; id = 9; method = 'tools/call'; params = @{ name = 'get_findings'; arguments = @{ person = 'P99' } } }
+          if (-not $knownFindings.result.isError -or $knownFindings.result.structuredContent.category -ne 'not_found' -or
+              ($knownFindings.result | ConvertTo-Json -Depth 10) -ne ($unknownFindings.result | ConvertTo-Json -Depth 10)) {
+            throw "get_findings told P1 and P99 apart: $($lines[-2])`n$($lines[-1])" }
+          # M6 Step 4: the lens and playbook catalogue as resources (static data, no store read) and the debrief prompt.
+          $resources = Send-Mcp @{ jsonrpc = '2.0'; id = 10; method = 'resources/list' }
+          $uris = @($resources.result.resources.uri)
+          foreach ($uri in 'lens://action-modes', 'lens://reply-relations', 'lens://interaction-field', 'playbook://unanswered-proposals') {
+            if ($uris -notcontains $uri) { throw "resources/list lacks $uri`: $($lines[-1])" } }
+          $actionModes = Send-Mcp @{ jsonrpc = '2.0'; id = 11; method = 'resources/read'; params = @{ uri = 'lens://action-modes' } }
+          $actionModesText = @($actionModes.result.contents)[0].text
+          if (-not $actionModesText -or -not $actionModesText.Contains('`move`') -or $actionModesText.Contains('# Role')) {
+            throw "Unexpected lens://action-modes: $($lines[-1])" }
+          # An unknown URI is a protocol error with a fixed message that never echoes the input.
+          $noResource = Send-Mcp @{ jsonrpc = '2.0'; id = 12; method = 'resources/read'; params = @{ uri = 'lens://Dana Lee' } }
+          if ($noResource.error.code -ne -32002 -or $noResource.error.message.Contains('Dana')) { throw "Unexpected unknown-resource answer: $($lines[-1])" }
+          $debrief = Send-Mcp @{ jsonrpc = '2.0'; id = 13; method = 'prompts/get'; params = @{ name = 'debrief'; arguments = @{ session_id = $sessionId } } }
+          $debriefText = @($debrief.result.messages)[0].content.text
+          if (-not $debriefText -or -not $debriefText.Contains($sessionId) -or -not $debriefText.Contains('get_findings')) {
+            throw "Unexpected debrief prompt: $($lines[-1])" }
+          $badDebrief = Send-Mcp @{ jsonrpc = '2.0'; id = 14; method = 'prompts/get'; params = @{ name = 'debrief'; arguments = @{ session_id = 'Sam Ortiz' } } }
+          if ($badDebrief.error.code -ne -32602) { throw "Unexpected bad-argument debrief answer: $($lines[-1])" }
+          # Pseudonyms only (rule 2): no source file name and no speaker name anywhere in what the server wrote.
+          $all = $lines -join "`n"
+          foreach ($secret in 'team-sync', 'Dana Lee', 'Sam Ortiz', 'Priya Nair') {
+            if ($all.Contains($secret)) { throw "MCP output contains '$secret':`n$all" } }
+          $mcp.StandardInput.Close()
+          if (-not $mcp.WaitForExit(30000)) { $mcp.Kill(); throw "The MCP server did not exit after stdin closed." }
+          $rest = $mcp.StandardOutput.ReadToEnd()
+          if ($mcp.ExitCode -ne 0 -or $rest.Trim()) { throw "MCP server exit $($mcp.ExitCode); trailing stdout: $rest" }
+          # Every shipped lens loaded, so the server noted nothing on stderr.
+          $mcpErr = $mcp.StandardError.ReadToEnd()
+          if ($mcpErr.Trim()) { throw "MCP server wrote to stderr: $mcpErr" }
+          # An unknown team stops before the server starts: exit 1, the hint on stderr, nothing on stdout.
+          $bad = Start-Mcp nope
+          $bad.StandardInput.Close()
+          $badOut = $bad.StandardOutput.ReadToEnd(); $badErr = $bad.StandardError.ReadToEnd()
+          if (-not $bad.WaitForExit(30000)) { $bad.Kill(); throw "mcp --team nope did not exit." }
+          if ($bad.ExitCode -ne 1 -or $badOut -or -not ($badErr -match "No workspace 'nope'")) {
+            throw "mcp --team nope: exit $($bad.ExitCode), stdout '$badOut', stderr '$badErr'" }
+          "MCP smoke test passed."
+
+      # M7 Step 4: the packed tool installs, reports its version and carries its data folders, so a broken pack shows
+      # up here and not at a release tag (release.yml runs the same script). Last, because packing with another version
+      # rebuilds bin/Release, which the smoke tests above must see as built and tested.
+      - name: Tool package
+        run: pwsh -NoProfile -File scripts/test-tool-package.ps1 -Version 0.0.0-ci
+
+      # M8 Step 3 (ADR 0016): the runner's self-contained download builds, extracts and runs (release.yml builds all six).
+      - name: Self-contained download
+        run: pwsh -NoProfile -File scripts/test-download.ps1 -Version 0.0.0-ci -Smoke
+
+  # ADR 0018: every commit of a pull request carries its author's sign-off (CONTRIBUTING.md). The ruleset on `main`
+  # requires this job and the build and assistant jobs by name (docs/ci-secrets.md): change a name there too.
+  dco:
+    name: dco
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: the check reads every commit between the base (HEAD^1) and the PR's head (HEAD^2).
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Commits are signed off
+        run: pwsh -NoProfile -File scripts/check-dco.ps1
+
+  # M6 Step 6: the optional Python assistant (ADR 0002). No model call and no network beyond pip; a stub MCP server
+  # stands in for `huddlefield mcp`.
+  assistant:
+    name: assistant (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both ends of requires-python ">=3.12": the oldest on Windows (the dev OS), the newest on Linux.
+        include:
+          - os: windows-latest
+            python: '3.12'
+          - os: ubuntu-latest
+            python: '3.14'
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: assistant
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Format and lint
+        run: |
+          python -m ruff format --check .
+          python -m ruff check .
+
+      - name: Test
+        run: python -m pytest -q
+
+      - name: Audit dependencies
+        run: python -m pip_audit --skip-editable
+
+      # M8 Step 3 (ADR 0016): the wheel and sdist hold the models file, license and notices, never the Claude Code binary, and the
+      # installed wheel resolves its model outside the repo.
+      - name: Package
+        run: python scripts/build_dist.py --out "$env:RUNNER_TEMP/assistant-dist" --smoke

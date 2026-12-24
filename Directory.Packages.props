@@ -1,0 +1,45 @@
+<Project>
+  <!-- Central package management: versions live here, csproj files reference packages without Version. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Versions here also pin packages that come in transitively. The DI package's notices must match the .NET
+         runtime the downloads bundle (scripts/test-download.ps1), so it follows the SDK in global.json. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Tests -->
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <!-- Verify 33+ fails the build without a SponsorCheck license property; 32.0.1 is the last version without it. -->
+    <PackageVersion Include="Verify.XunitV3" Version="32.0.1" />
+    <!-- mtp-off: run via VSTest (xunit.runner.visualstudio). xunit.v3 4.x pulls MTP v2, which the .NET 10 SDK
+         rejects under VSTest `dotnet test`; xunit.v3 3.x pulls the deprecated Microsoft.Testing.Platform.MSBuild 1.x. -->
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Privacy: local phone number detection (Google libphonenumber port), no remote calls -->
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.41" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Store (Huddlefield.Store only, ADR 0006): plain SQL over SQLite; pulls SQLitePCLRaw 2.1.13 with native SQLite. -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- CLI -->
+    <PackageVersion Include="System.CommandLine" Version="2.0.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- MCP server (Huddlefield.Mcp only, ADR 0013): the official C# SDK's Core package. Not ModelContextProtocol, which
+         adds the generic host (console logging could write to stdout, the stdio transport) and 9 more packages. -->
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.0" />
+    <!-- Transitive (ModelContextProtocol.Core); same version as the runtime of the SDK in global.json. -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Llm (Huddlefield.Llm only): official Anthropic SDK behind Microsoft.Extensions.AI.IChatClient.
+         Abstractions only: the full Microsoft.Extensions.AI package adds middleware nothing uses yet. -->
+    <PackageVersion Include="Anthropic" Version="12.58.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.0" />
+  </ItemGroup>
+</Project>

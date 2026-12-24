@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["behaviour_reason", "behaviour_only", "support_reason", "supported"],
+  "properties": {
+    "behaviour_reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "First: quote each phrase that describes a person rather than what happened, or say there is none."
+    },
+    "behaviour_only": {
+      "type": "boolean",
+      "description": "True when the explanation describes only behaviour and the situation (rule 4)."
+    },
+    "support_reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "First: name each claim about the meeting that no cited line or given number shows, or say there is none."
+    },
+    "supported": {
+      "type": "boolean",
+      "description": "True when every claim about the meeting is shown by a cited line or a given number."
+    }
+  }
+}

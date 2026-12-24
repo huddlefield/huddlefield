@@ -1,0 +1,13 @@
+{
+  "$schema": "../lens.manifest.schema.json",
+  "id": "interaction-field",
+  "version": 1,
+  "framework": "Interaction field: three dimensions (after Bales & Cohen, 1979; not affiliated with SYMLOG Consulting Group)",
+  "citation": "Bales, R. F., & Cohen, S. P. (1979). SYMLOG: A System for the Multiple Level Observation of Groups. Free Press. Not affiliated with or endorsed by SYMLOG Consulting Group.",
+  "requires": { "timestamps": false, "speaker_labels": true, "min_minutes": 2 },
+  "consent_scope": "role_profile",
+  "model_tier": "sonnet",
+  "effort": "medium",
+  "views": ["position_plot", "finding_list"],
+  "chunking": { "max_utterances": 150, "max_tokens": 12000, "overlap_utterances": 6 }
+}

@@ -1,0 +1,128 @@
+{
+  "title": "Huddlefield playbook entry (playbook/<id>.json)",
+  "description": "Checked by PlaybookLoader with Huddlefield's own validator, so only the lens-authoring keyword subset is used (ADR 0012). The loader also checks what this schema can't say: the id's form and file name, exactly one of trigger.person and trigger.group, unique remedy ids, lens codes and pattern ids, one success_check measure of the trigger's subject, and rule 4 wording.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "name", "description", "source", "trigger", "remedies", "success_check"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path to this file, for editor autocomplete." },
+    "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Lowercase letters and digits joined by hyphens; equals the file name." },
+    "version": { "type": "integer", "minimum": 1, "description": "Bump on any change to the trigger, remedies or check." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The pattern's name, e.g. Untested agreement." },
+    "description": { "type": "string", "minLength": 1, "maxLength": 300, "description": "One sentence of behaviour, never character (rule 4)." },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["framework", "citation"],
+      "properties": {
+        "framework": { "type": "string", "minLength": 1, "description": "The theory the entry comes from." },
+        "citation": { "type": "string", "minLength": 1, "description": "Source for the framework and its remedies." }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessions"],
+      "description": "Exactly one of person and group; it is the entry's scope. All conditions must hold.",
+      "properties": {
+        "sessions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Conditions hold in each of the latest this-many sessions where all can be evaluated; others are skipped."
+        },
+        "person": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Conditions on one person's numbers; at least one metric or lens code.",
+          "properties": {
+            "metrics": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["metric", "op", "value"],
+                "properties": {
+                  "metric": {
+                    "type": "string",
+                    "enum": ["speaking_share_vs_even", "interruptions_given", "interruptions_received", "questions", "turns"],
+                    "description": "speaking_share_vs_even is talk share divided by 1 / people."
+                  },
+                  "op": { "type": "string", "enum": ["at_least", "at_most"] },
+                  "value": { "type": "number", "minimum": 0, "description": "Inclusive threshold." }
+                }
+              }
+            },
+            "lens_codes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["lens", "code", "op", "share", "min_acts"],
+                "properties": {
+                  "lens": { "type": "string", "minLength": 1, "description": "A lens id." },
+                  "code": { "type": "string", "minLength": 1, "description": "One of the lens's codes." },
+                  "op": { "type": "string", "enum": ["at_least", "at_most"] },
+                  "share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Inclusive share of the person's coded acts." },
+                  "min_acts": { "type": "integer", "minimum": 1, "description": "Fewest coded acts in a session for it to count." }
+                }
+              }
+            }
+          }
+        },
+        "group": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["patterns"],
+          "description": "Conditions on the session's detected patterns.",
+          "properties": {
+            "patterns": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["detector", "min_count"],
+                "properties": {
+                  "detector": { "type": "string", "minLength": 1, "description": "A pattern detector id a lens opts into, e.g. action-modes.untested_agreement." },
+                  "min_count": { "type": "integer", "minimum": 1, "description": "Fewest patterns per session (at least only)." }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "remedies": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "audience", "action"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Stable within the entry; stored with the suggestion." },
+          "audience": { "type": "string", "enum": ["facilitator", "team", "person"], "description": "person only in a person entry." },
+          "action": { "type": "string", "minLength": 1, "maxLength": 300, "description": "What to do, as behaviour." }
+        }
+      }
+    },
+    "success_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["direction", "target"],
+      "description": "Exactly one measure: metric, lens with code (person entries), or pattern (group entries).",
+      "properties": {
+        "metric": { "type": "string", "enum": ["speaking_share_vs_even", "interruptions_given", "interruptions_received", "questions", "turns"] },
+        "lens": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "pattern": { "type": "string", "minLength": 1, "description": "Its count per session is measured." },
+        "direction": { "type": "string", "enum": ["increase", "decrease"] },
+        "target": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

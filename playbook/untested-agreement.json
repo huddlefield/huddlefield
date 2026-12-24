@@ -1,0 +1,33 @@
+{
+  "$schema": "entry.schema.json",
+  "id": "untested-agreement",
+  "version": 2,
+  "name": "Untested agreement",
+  "description": "Long runs of moves and follows with no oppose or bystand: proposals are agreed to without being tested.",
+  "source": {
+    "framework": "Action modes (after Kantor, 2012; not affiliated with The Kantor Institute)",
+    "citation": "Kantor, D. (2012). Reading the Room: Group Dynamics for Coaches and Leaders. Jossey-Bass. Not affiliated with or endorsed by The Kantor Institute."
+  },
+  "trigger": {
+    "sessions": 2,
+    "group": { "patterns": [{ "detector": "action-modes.untested_agreement", "min_count": 1 }] }
+  },
+  "remedies": [
+    {
+      "id": "ask-what-would-fail",
+      "audience": "facilitator",
+      "action": "Before a decision, ask \"What would make this fail?\" and wait for at least one answer."
+    },
+    {
+      "id": "hold-for-an-oppose",
+      "audience": "facilitator",
+      "action": "Hold the decision until someone has opposed it or said why they would not."
+    },
+    {
+      "id": "rotate-the-observer",
+      "audience": "team",
+      "action": "Each meeting, one person watches how the group decides and says what they noticed before the decision is made."
+    }
+  ],
+  "success_check": { "pattern": "action-modes.untested_agreement", "direction": "decrease", "target": 0 }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "fixture-reply-relations-01",
+  "title": "Vendor choice (synthetic)",
+  "startTime": null,
+  "source": "synthetic",
+  "language": "en",
+  "participants": [
+    { "id": "nadia", "displayLabel": "Nadia Okafor", "pseudonym": null, "role": "Facilitator" },
+    { "id": "ben", "displayLabel": "Ben Carter", "pseudonym": null, "role": "Member" },
+    { "id": "chloe", "displayLabel": "Chloe Martin", "pseudonym": null, "role": "Member" },
+    { "id": "dev", "displayLabel": "Dev Raman", "pseudonym": null, "role": "Member" }
+  ],
+  "utterances": [
+    { "id": "u0001", "participantId": "nadia", "startSeconds": 0, "endSeconds": 9, "text": "We need to pick the CRM vendor today. Which of the two on the shortlist should we go with?", "overlap": false },
+    { "id": "u0002", "participantId": "ben", "startSeconds": 10, "endSeconds": 18, "text": "Northwind, their API covers everything we need.", "overlap": false },
+    { "id": "u0003", "participantId": "chloe", "startSeconds": 19, "endSeconds": 23, "text": "Yes, Northwind. I agree with Ben.", "overlap": false },
+    { "id": "u0004", "participantId": "dev", "startSeconds": 24, "endSeconds": 34, "text": "Northwind's price doubles after the first year, so it costs more than Contoso over three years.", "overlap": false },
+    { "id": "u0005", "participantId": "ben", "startSeconds": 35, "endSeconds": 40, "text": "Pricing isn't our problem, let's not get into that.", "overlap": false },
+    { "id": "u0006", "participantId": "nadia", "startSeconds": 41, "endSeconds": 48, "text": "Dev, can you put the three-year cost of both next to each other by Thursday?", "overlap": false },
+    { "id": "u0007", "participantId": "dev", "startSeconds": 49, "endSeconds": 52, "text": "Yes, I'll do that.", "overlap": false },
+    { "id": "u0008", "participantId": "chloe", "startSeconds": 53, "endSeconds": 62, "text": "I can add the setup effort we measured in the trial, so we compare the full cost.", "overlap": false },
+    { "id": "u0009", "participantId": "ben", "startSeconds": 63, "endSeconds": 70, "text": "If price is the worry, should we ask Northwind for a multi-year discount?", "overlap": false },
+    { "id": "u0010", "participantId": "nadia", "startSeconds": 71, "endSeconds": 77, "text": "Next item: the training plan for the new hires.", "overlap": false },
+    { "id": "u0011", "participantId": "chloe", "startSeconds": 78, "endSeconds": 83, "text": "Who is running the onboarding sessions this time?", "overlap": false },
+    { "id": "u0012", "participantId": "dev", "startSeconds": 84, "endSeconds": 89, "text": "The printer on the third floor is broken again, by the way.", "overlap": false },
+    { "id": "u0013", "participantId": "nadia", "startSeconds": 90, "endSeconds": 98, "text": "Good question, Chloe. Ben and I will run them in the first week.", "overlap": false },
+    { "id": "u0014", "participantId": "ben", "startSeconds": 99, "endSeconds": 101, "text": "Fine by me.", "overlap": false },
+    { "id": "u0015", "participantId": "chloe", "startSeconds": 102, "endSeconds": 112, "text": "All sessions in one week is a lot for new hires. Two weeks would give them time to practise.", "overlap": false },
+    { "id": "u0016", "participantId": "nadia", "startSeconds": 113, "endSeconds": 119, "text": "We're not changing the schedule, it was decided last month.", "overlap": false },
+    { "id": "u0017", "participantId": "dev", "startSeconds": 120, "endSeconds": 128, "text": "Chloe's two weeks would also leave room for the CRM training.", "overlap": false },
+    { "id": "u0018", "participantId": "nadia", "startSeconds": 129, "endSeconds": 136, "text": "Then let's look at the two-week option on Thursday, together with Dev's costs.", "overlap": false },
+    { "id": "u0019", "participantId": "ben", "startSeconds": 137, "endSeconds": 139, "text": "Mm-hm.", "overlap": false }
+  ],
+  "adapterWarnings": []
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../lens.manifest.schema.json",
+  "id": "reply-relations",
+  "version": 1,
+  "framework": "Reply relations (who builds on, agrees with, challenges, dismisses or ignores whom)",
+  "citation": "Informed by adjacency pairs (Schegloff, E. A., & Sacks, H. (1973). Opening up closings. Semiotica, 8; Schegloff, E. A. (2007). Sequence Organization in Interaction. Cambridge University Press) and exploratory talk (Mercer, N. (1995). The Guided Construction of Knowledge. Multilingual Matters). The codes are Huddlefield's own.",
+  "requires": { "timestamps": false, "speaker_labels": true, "min_minutes": 2 },
+  "consent_scope": "pairs",
+  "model_tier": "sonnet",
+  "effort": "medium",
+  "findings": "replies",
+  "views": ["reply_matrix", "finding_list"],
+  "chunking": { "max_utterances": 150, "max_tokens": 12000, "overlap_utterances": 6 }
+}
