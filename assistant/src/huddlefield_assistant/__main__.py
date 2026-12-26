@@ -1,5 +1,7 @@
 """`python -m huddlefield_assistant --team <team> [--db <path>] "question"` (paid: one Agent SDK run per question).
 
+The answer shows people's names, put in on this computer after the run; Claude only sees codes (P1). `--codes` leaves
+the codes in. In the question, write the code, not the name: the question is sent as typed.
 `--check-only` runs only the free startup check against the server. Exit codes: 0 done, 1 the run failed,
 2 setup problem (key, model name, server check).
 """
@@ -13,10 +15,11 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from claude_agent_sdk import ClaudeSDKError, ResultMessage, query
+from claude_agent_sdk import ClaudeSDKError, ResultError, ResultMessage, query
 
 from .models import DEFAULT_MODEL, ModelError, default_models_file, resolve_model
-from .options import MissingApiKeyError, ServerCommand, build_options
+from .names import NamesError, read_names, with_names
+from .options import API_KEY_VARIABLE, MissingApiKeyError, ServerCommand, build_options
 from .server_check import ServerCheckError, check_server
 
 
@@ -38,6 +41,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         default=None,
         help="path to models.json (default: the copy installed with the assistant, or lenses/models.json in the repo)",
     )
+    parser.add_argument("--codes", action="store_true", help="show people as codes (P1) instead of names")
     parser.add_argument("--check-only", action="store_true", help="only check the server's tools (free)")
     args = parser.parse_args(argv)
     if not args.check_only and not args.question:
@@ -86,9 +90,16 @@ async def run(args: argparse.Namespace, query_fn: QueryFn = query) -> int:
         async for message in query_fn(prompt=args.question, options=options):
             if isinstance(message, ResultMessage):
                 result = message
-    except ClaudeSDKError:
-        # SDK error text can carry CLI output; keep the message fixed.
-        print("The assistant run failed before it finished.", file=sys.stderr)
+    except ClaudeSDKError as error:
+        # SDK error text can carry CLI output; keep the messages fixed.
+        if isinstance(error, ResultError) and error.api_error_status == 401:
+            print(
+                f"Anthropic didn't accept the API key in {API_KEY_VARIABLE}. Create a new key in the Claude Console, "
+                "save it under that name and open a new terminal.",
+                file=sys.stderr,
+            )
+        else:
+            print("The assistant run failed before it finished.", file=sys.stderr)
         return 1
 
     if result is not None and result.total_cost_usd is not None:
@@ -96,7 +107,14 @@ async def run(args: argparse.Namespace, query_fn: QueryFn = query) -> int:
     if result is None or result.is_error or not result.result:
         print("The assistant run did not finish.", file=sys.stderr)
         return 1
-    print(result.result)
+    answer = result.result
+    if not args.codes:
+        try:
+            # Only now, with the run over: no stored name is in this process while anything is sent to a model.
+            answer = with_names(answer, read_names(server, args.team, args.db))
+        except NamesError as error:
+            print(error, file=sys.stderr)
+    print(answer)
     return 0
 
 

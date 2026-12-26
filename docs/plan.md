@@ -259,6 +259,10 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
     - [ ] The clean commit, signed off, with a GitHub noreply address; then the settings in `docs/ci-secrets.md`:
       Actions, the `main` ruleset, fork-run approval, secret scanning with push protection, private vulnerability
       reporting
+    - [x] From the manual run before going public: the assistant prints names (`--codes` keeps P1; ADR 0013 amended), says
+      when the API key is rejected, and no longer shows the claude.ai connectors notice
+    - [ ] Assistant follow-up questions, with typed names turned into codes before anything is sent
+    - [ ] A totals-only report to share with management, and consent wording on who sees results
   - [ ] 6d: nuget.org and PyPI trusted publishing, build provenance attestations
   - [ ] 6e: huddlefield.ai: a site generator and the guides
   - [ ] 6f: close M8 and push the first public tag. The org repo has no `v0.7.0` tag, so review `v0.7.0..main` against

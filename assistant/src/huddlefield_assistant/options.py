@@ -44,19 +44,28 @@ DISABLED_FEATURES = ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_DISABLE_CLA
 """Set to "1": the coach's own Claude Code memory and CLAUDE.md files for the folder never reach the run's context
 (`setting_sources=[]` alone leaves auto memory on)."""
 
+CONNECTORS_VARIABLE = "ENABLE_CLAUDEAI_MCP_SERVERS"
+"""Set to "false": the coach's claude.ai connectors are never loaded (`strict_mcp_config` keeps them out too), and the
+SDK's CLI doesn't print its notice that the API key disables them."""
+
 
 @dataclass(frozen=True)
 class ServerCommand:
-    """How to start `huddlefield mcp`: the executable and any arguments before `mcp`."""
+    """How to start the Huddlefield CLI: the executable and any arguments before `mcp` or `people`."""
 
     command: str = "huddlefield"
     prefix: tuple[str, ...] = ()
 
     def args(self, team: str, db: str | None) -> list[str]:
-        args = [*self.prefix, "mcp", "--team", team]
-        if db is not None:
-            args += ["--db", db]
-        return args
+        return self._with_store(["mcp"], team, db)
+
+    def people_args(self, team: str, db: str | None) -> list[str]:
+        """`people list` for the same workspace and store: who each pseudonym is, for the coach's screen only."""
+        return self._with_store(["people", "list"], team, db)
+
+    def _with_store(self, verb: list[str], team: str, db: str | None) -> list[str]:
+        store = [] if db is None else ["--db", db]
+        return [*self.prefix, *verb, "--team", team, *store]
 
 
 class MissingApiKeyError(Exception):
@@ -89,5 +98,10 @@ def build_options(
         model=model,
         max_turns=MAX_TURNS,
         max_budget_usd=MAX_BUDGET_USD,
-        env={**dict.fromkeys(CLEARED_VARIABLES, ""), **dict.fromkeys(DISABLED_FEATURES, "1"), "ANTHROPIC_API_KEY": key},
+        env={
+            **dict.fromkeys(CLEARED_VARIABLES, ""),
+            **dict.fromkeys(DISABLED_FEATURES, "1"),
+            CONNECTORS_VARIABLE: "false",
+            "ANTHROPIC_API_KEY": key,
+        },
     )

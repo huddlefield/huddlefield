@@ -107,6 +107,12 @@ def test_server_args_with_db_and_prefix():
     assert server["args"] == [*prefix, "mcp", "--team", "tryout", "--db", ".huddlefield/tryout.db"]
 
 
+def test_names_are_read_from_the_same_workspace_and_store():
+    server = ServerCommand("dotnet", ("run", "--"))
+    assert server.people_args("tryout", "x.db") == ["run", "--", "people", "list", "--team", "tryout", "--db", "x.db"]
+    assert server.people_args("tryout", None) == ["run", "--", "people", "list", "--team", "tryout"]
+
+
 def test_api_key_comes_from_the_huddlefield_variable_only():
     env = build(environ={**ENV, "ANTHROPIC_API_KEY": "claude-code-key"}).env
     assert env["ANTHROPIC_API_KEY"] == "test-key"
@@ -122,6 +128,10 @@ def test_other_logins_endpoints_and_the_key_name_are_cleared(name):
 @pytest.mark.parametrize("name", ["CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_DISABLE_CLAUDE_MDS"])
 def test_local_memory_and_claude_md_are_off(name):
     assert build().env[name] == "1"
+
+
+def test_claude_ai_connectors_are_off():
+    assert build().env["ENABLE_CLAUDEAI_MCP_SERVERS"] == "false"
 
 
 def test_a_question_has_turn_and_cost_caps():
