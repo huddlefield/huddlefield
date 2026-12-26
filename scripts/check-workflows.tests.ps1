@@ -3,8 +3,16 @@
 $ErrorActionPreference = 'Stop'
 $check = Join-Path $PSScriptRoot 'check-workflows.ps1'
 $source = Join-Path $PSScriptRoot '../.github/workflows'
-$checkout = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1'
-$download = 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2'
+# Pins are read from the workflows, so a Dependabot update doesn't break these cases.
+function Get-Pin([string]$file, [string]$action) {
+  $m = [regex]::Match((Get-Content (Join-Path $source $file) -Raw), "actions/$action@[0-9a-f]{40} # v[0-9.]+")
+  if (-not $m.Success) { throw "No pinned actions/$action in $file." }
+  $m.Value
+}
+$checkout = Get-Pin 'ci.yml' 'checkout'
+$python = Get-Pin 'ci.yml' 'setup-python'
+$cache = Get-Pin 'ci.yml' 'cache'
+$download = Get-Pin 'release.yml' 'download-artifact'
 
 # Each case: name = @(file, find, replace[, find, replace...]); every find must exist in that file.
 $cases = [ordered]@{
@@ -17,11 +25,11 @@ $cases = [ordered]@{
   'write in release build'          = @('release.yml', "    timeout-minutes: 20`n    permissions:`n      contents: read`n", "    timeout-minutes: 20`n    permissions:`n      contents: write`n")
   'packages write in release'       = @('release.yml', "      contents: write`n", "      contents: write`n      packages: write`n")
   'id-token in release'             = @('release.yml', "      contents: write`n", "      contents: write`n      id-token: write`n")
-  'action by tag'                   = @('ci.yml', 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0', 'actions/setup-python@v7')
-  'short SHA'                       = @('ci.yml', 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0', 'actions/setup-python@6d4fd22')
-  'no version comment'              = @('release.yml', "$download`n", "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333`n")
-  'third-party action'              = @('ci.yml', 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9', 'someone/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9')
-  'local action'                    = @('ci.yml', 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0', './.github/actions/cache')
+  'action by tag'                   = @('ci.yml', $python, 'actions/setup-python@v7')
+  'short SHA'                       = @('ci.yml', $python, ($python -replace '@([0-9a-f]{7})[0-9a-f]+', '@$1'))
+  'no version comment'              = @('release.yml', "$download`n", (($download -replace ' #.*') + "`n"))
+  'third-party action'              = @('ci.yml', $cache, ($cache -replace '^actions/', 'someone/'))
+  'local action'                    = @('ci.yml', $cache, './.github/actions/cache')
   'checkout keeps token in ci'      = @('ci.yml', "          fetch-depth: 2`n          persist-credentials: false`n", "          fetch-depth: 2`n")
   'checkout keeps token in release' = @('release.yml', "          persist-credentials: false`n", "          persist-credentials: true`n")
   'bare checkout'                   = @('ci.yml', "      - uses: $checkout`n        with:`n          persist-credentials: false`n", "      - uses: $checkout`n")
@@ -45,7 +53,7 @@ $cases = [ordered]@{
   'quoted run key'                  = @('ci.yml', 'run: pwsh -NoProfile -File scripts/release-notes.tests.ps1', '"run": echo ${{ github.event.pull_request.title }}')
   'flow-mapping step'               = @('ci.yml', 'run: pwsh -NoProfile -File scripts/release-notes.tests.ps1', '{ run: "echo ${{ github.event.pull_request.title }}" }')
   'space before the colon'          = @('ci.yml', 'run: pwsh -NoProfile -File scripts/release-notes.tests.ps1', 'run : echo ${{ github.event.pull_request.title }}')
-  'github-script'                   = @('ci.yml', 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0', 'actions/github-script@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v7.0.1')
+  'github-script'                   = @('ci.yml', $cache, ($cache -replace '^actions/cache', 'actions/github-script'))
 }
 
 $dir = Join-Path ([IO.Path]::GetTempPath()) "workflows-check-$PID"

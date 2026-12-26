@@ -5,9 +5,15 @@ $check = Join-Path $PSScriptRoot 'check-claude-review.ps1'
 $source = Join-Path $PSScriptRoot '../.github/workflows/claude-review.yml'
 $wf = (Get-Content $source -Raw) -replace "`r`n", "`n"
 $ruleLine = '          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}' + "`n"
-$node = 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
-$download = 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
-$checkout = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+# Pins are read from the workflow, so a Dependabot update doesn't break these cases.
+function Get-Pin([string]$action) {
+  $m = [regex]::Match($wf, "actions/$action@[0-9a-f]{40}")
+  if (-not $m.Success) { throw "No pinned actions/$action in claude-review.yml." }
+  $m.Value
+}
+$node = Get-Pin 'setup-node'
+$download = Get-Pin 'download-artifact'
+$checkout = Get-Pin 'checkout'
 
 # Each case: name = @(find, replace[, find, replace...]); every find must exist in the workflow.
 $cases = [ordered]@{
@@ -19,7 +25,7 @@ $cases = [ordered]@{
   'fork guard defeated'                 = @("== 'claude-review')", "== 'claude-review') || true")
   'extra permission in review'          = @("      contents: read`n", "      contents: read`n      issues: read`n")
   'top permissions widened'             = @('permissions: {}', 'permissions: read-all')
-  'third-party action in review'        = @($node, 'someone/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1')
+  'third-party action in review'        = @($node, ($node -replace '^actions/', 'someone/'))
   'action by tag in review'             = @($node, 'actions/setup-node@v7')
   'install from the head'               = @('git show "$BASE_SHA:.github/claude-review/$f"', 'git show "$HEAD_SHA:.github/claude-review/$f"')
   'PR npm config allowed'               = @(' --userconfig /dev/null', '')
@@ -49,7 +55,7 @@ $cases = [ordered]@{
   'key in post env'                     = @('REPO: ${{ github.repository }}', 'ANTHROPIC_API_KEY: x')
   'rule in post env'                    = @('REPO: ${{ github.repository }}', 'RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}')
   'checkout in post'                    = @("      - uses: $download", "      - uses: $checkout`n      - uses: $download")
-  'third-party action in post'          = @($download, 'someone/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333')
+  'third-party action in post'          = @($download, ($download -replace '^actions/', 'someone/'))
   'action by tag in post'               = @($download, 'actions/download-artifact@v8')
   'review text run in post'             = @('gh api -X PATCH', 'eval gh api -X PATCH')
   'no comment cap'                      = @('head -c 60000', 'cat')
