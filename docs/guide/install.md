@@ -113,6 +113,10 @@ pipx install ./huddlefield_assistant-<version>-py3-none-any.whl
 huddlefield-assistant --team <team> "How did speaking time change over the last three meetings?"
 ```
 
+The answer shows names, put in on your computer; Claude sees only codes such as P1. Add `--codes` to keep the codes,
+for example before pasting an answer into another Claude chat. In your question, write the code and not the name,
+because the question is sent as you type it; `huddlefield people list --team <team>` shows who has which code.
+
 pip downloads its dependencies, including the Claude Agent SDK and the Claude Code binary it bundles. That binary is
 under Anthropic's terms. See [the assistant's README](../../assistant/README.md).
 

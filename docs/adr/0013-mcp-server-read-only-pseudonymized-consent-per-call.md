@@ -180,3 +180,13 @@ keeps its old findings behind the narrower scope they were collected under, and 
 new one. A run stored before 0009 has no stored scope (NULL, no backfill, since lens ids in a migration would be wrong
 for a local or renamed lens) and is checked on the current scope alone, exactly as before. A lens the server doesn't
 know is still withheld, whatever was stored.
+
+**Amended (2026-12-25, M8):** The Python assistant prints its answer with names, because the coach reading P1 has to look
+up each person by hand. Once the run has ended it reads `huddlefield people list` and replaces the pseudonyms on the
+coach's machine, so no stored name is in the process while a model is called, and rule 2 holds as before. `--codes`
+prints the answer as Claude wrote it. `anon-N` labels are never resolved: they stand for people who don't grant
+`role_profile`. The names come from the CLI, not from a new MCP tool or resource, which any Claude client could call. If
+they can't be read, the paid answer is printed with pseudonyms and a fixed note. Rejected: a pseudonym key under the
+answer (the coach still translates, and the names are on screen anyway), and codes by default. An answer with names
+is for the coach; who else may see one is a consent question that form v3 doesn't settle. Still open: a name the coach
+types into the question is sent as typed.

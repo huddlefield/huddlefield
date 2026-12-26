@@ -14,7 +14,11 @@ Nothing in `src/` depends on it.
 - Every other tool call is denied in code by a `PreToolUse` hook that checks which agent is calling, and
   `permission_mode="dontAsk"` denies anything not pre-approved without asking. There is no transcript-text opt-in.
 - Before any model call it lists the server's tools and refuses to start if they aren't exactly those four.
-- People appear only as pseudonyms (P3) or per-result labels; the server enforces consent per call.
+- Claude sees people only as pseudonyms (P3) or per-result labels (anon-1); the server enforces consent per call.
+- The printed answer shows names. After the run has ended, the assistant asks `huddlefield people list` who each
+  pseudonym is and puts the names in on your machine; `--codes` leaves the pseudonyms in. People who agreed only to group
+  patterns stay `anon-1`. If the names can't be read, the answer is printed with pseudonyms and a note on stderr.
+- Your question is sent as you type it, so write P3, not the person's name (`huddlefield people list` shows who is who).
 
 ## Install and run (Python 3.12 or later; development uses 3.12)
 ```pwsh
@@ -35,7 +39,7 @@ assistant/.venv/Scripts/python -m huddlefield_assistant --team tryout --db .hudd
 A question stops at 20 coordinator turns (the researcher at 12 and the writer at 3 per start) or $1.00 for the
 whole run, whichever comes first; the cost is printed to stderr.
 For the run, other Claude logins, endpoints and providers in your shell (`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
-`CLAUDE_CODE_USE_BEDROCK`, …) are cleared, so only the Huddlefield key is used.
+`CLAUDE_CODE_USE_BEDROCK`, …) are cleared, so only the Huddlefield key is used, and claude.ai connectors are off.
 
 ### From a release (M8 Step 3, ADR 0016)
 Each GitHub release carries `huddlefield_assistant-<version>-py3-none-any.whl` (not on PyPI yet). Install it into
