@@ -75,7 +75,7 @@ def main_record() -> int:
             yield message
 
     argv = ["--team", TEAM, "--db", DB, "--huddlefield", HUDDLEFIELD, "--model", args.model, "--models", str(MODELS)]
-    code = main([*argv, args.question], recording_query)
+    code = main([*argv, "--yes", args.question], recording_query)
     if code != 0:
         print("The run failed; the recording was not changed.", file=sys.stderr)
         return code

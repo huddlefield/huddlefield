@@ -190,3 +190,21 @@ they can't be read, the paid answer is printed with pseudonyms and a fixed note.
 answer (the coach still translates, and the names are on screen anyway), and codes by default. An answer with names
 is for the coach; who else may see one is a consent question that form v3 doesn't settle. Still open: a name the coach
 types into the question is sent as typed.
+
+**Amended (2026-12-25, M8, second):** The coach can type names and ask follow-ups. This replaces two sentences of the
+earlier 2026-12-25 amendment: names are now read **before** a question is sent, so they are in the assistant's process
+while a model is called, and a typed name no longer goes out as typed. The only coach text handed to the Agent SDK is
+the question after `with_codes` has replaced the names, labels and words of them it recognizes. If the names can't be
+read, nothing is sent. The coach sees the coded question and presses Enter before every send, because code can't
+recognize everything: a misspelled name, a short form that isn't a label, or someone outside the workspace stays as
+typed. A name that fits two people is refused, not guessed. An uncapitalized word that is also a name ("mark") stays a
+word and is pointed out. `--yes` (scripts) skips the question, and also sends nothing when such a word is there.
+A follow-up is a new run that carries the earlier coded questions and answers (at most 12,000 characters, in memory
+only), so the $1.00 cap stays per question. Consent is still checked per tool call, but an earlier answer is not a tool
+call: before each follow-up, and again after the coach presses Enter, the assistant compares `people list` and
+`consent list` with the last read. Any change, or a failed read, clears the earlier exchanges. One gap is accepted: a
+consent withdrawn and recorded again in the same words on the same day, between two questions, looks unchanged. The
+coordinator is told never to treat an `anon-N` label from one answer as the same person in another. The SDK's CLI no
+longer saves the run's transcript on the coach's machine (`CLAUDE_CODE_SKIP_PROMPT_HISTORY`). Rejected: one open SDK
+session (its memory can't be cleared when consent changes, and its caps cover the whole session) and asking only when a
+name was replaced (a misspelled name would go out unseen).

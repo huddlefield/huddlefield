@@ -71,7 +71,7 @@ flowchart TB
   F -- "lens outputs" --> CL
 ```
 
-Everything inside the local boundary runs on the coach's machine or in the customer's tenant. The Python assistant, Claude Desktop and Claude Code reach stored results only through the MCP server, never by reading the store directly (their setup denies the store's folder to their file tools; ADR 0013). After a run has ended, the assistant also calls the CLI's `people list`, only to print names locally. Each step maps to one project under `src/` (see Repo layout).
+Everything inside the local boundary runs on the coach's machine or in the customer's tenant. The Python assistant, Claude Desktop and Claude Code reach stored results only through the MCP server, never by reading the store directly (their setup denies the store's folder to their file tools; ADR 0013). The assistant also calls the CLI's `people list` and `consent list`, only to change names to pseudonyms and back locally and to notice a consent change between questions. Each step maps to one project under `src/` (see Repo layout).
 
 **Component interactions**
 
@@ -490,9 +490,14 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
   researcher stops at 12 and the writer at 3 each time it is started, and the $1.00 cap covers the whole run.
   The hook allows a spawn only in the foreground with a task and nothing else (no `model`, `isolation` or `cwd`).
   Tests replay one recorded run on the synthetic try-out store (system messages dropped, model ids replaced by names).
-- Names (M8): after the run has ended, the assistant reads `huddlefield people list` and replaces each pseudonym in the
-  printed answer with the person's name, on the coach's machine; `--codes` prints the answer as Claude wrote it. No
-  stored name is in the process while a model is called, and `anon-N` labels are never resolved.
+- Names (M8): the assistant reads `huddlefield people list` and, on the coach's machine, replaces each name in the
+  question with its pseudonym before sending and each pseudonym in the answer with the name (`--codes` leaves the answer
+  as Claude wrote it). The coach sees the coded question and presses Enter before every send; `--yes` skips that for
+  scripts. Nothing is sent if the names can't be read or one fits two people. A name code can't recognize (misspelled,
+  or not in the workspace) stays as typed, which is why the coach looks first. `anon-N` labels are never resolved.
+- Follow-ups (M8): each is a new run with its own caps that carries the earlier coded exchanges, held in memory only.
+  They are cleared when `people list` or `consent list` changes or can't be read, checked before the coded question is
+  shown and again before it is sent. The SDK's CLI saves no transcript of a run.
 - Ships as a separate optional package (`pip install huddlefield-assistant`). The core product never depends on it.
 
 ## Repo layout and tooling

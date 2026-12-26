@@ -9,7 +9,6 @@ import pytest
 from claude_agent_sdk import AssistantMessage, ResultError, ResultMessage, ToolUseBlock
 from support import REPO_MODELS, stub_command
 
-import huddlefield_assistant.__main__ as assistant
 from huddlefield_assistant.__main__ import main
 from huddlefield_assistant.options import API_KEY_VARIABLE
 from huddlefield_assistant.policy import RESEARCHER, SERVER_TOOLS, SPAWN_TOOL, WRITER, decide
@@ -83,7 +82,9 @@ def run_replayed(monkeypatch, capsys, *flags, people=()):
         return replay(recorded)
 
     server = stub_command("--no-key", "--tools", ",".join(SERVER_TOOLS), *people)
-    code = main(["--team", "tryout", "--models", REPO_MODELS, "--huddlefield", server, *flags, "Q?"], replay_query)
+    code = main(
+        ["--team", "tryout", "--models", REPO_MODELS, "--huddlefield", server, "--yes", *flags, "Q?"], replay_query
+    )
     out, err = capsys.readouterr()
     assert code == 0
     assert "Cost: $" in err
@@ -106,31 +107,6 @@ def test_codes_prints_the_draft_unchanged(monkeypatch, capsys):
     assert "could not be read" not in err
 
 
-def test_a_paid_answer_is_still_printed_when_the_names_cannot_be_read(monkeypatch, capsys):
-    out, err, draft = run_replayed(monkeypatch, capsys)
-    assert out == draft
-    assert "shows codes" in err
-
-
-def test_names_are_read_only_after_the_run_has_ended(monkeypatch, capsys):
-    events = []
-
-    async def query_fn(**_):
-        for message in messages():
-            yield message
-        events.append("run ended")
-
-    def read(*_):
-        events.append("names read")
-        return {}
-
-    monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
-    monkeypatch.setattr(assistant, "read_names", read)
-    server = stub_command("--tools", ",".join(SERVER_TOOLS))
-    assert main(["--team", "tryout", "--models", REPO_MODELS, "--huddlefield", server, "Q?"], query_fn) == 0
-    assert events == ["run ended", "names read"]
-
-
 @pytest.mark.parametrize(
     ("status", "expected"), [(401, "didn't accept the API key"), (529, "failed before it finished")]
 )
@@ -140,8 +116,8 @@ def test_a_failed_run_says_when_the_key_was_rejected_and_never_echoes_the_error(
         yield
 
     monkeypatch.setenv(API_KEY_VARIABLE, "test-key")
-    server = stub_command("--tools", ",".join(SERVER_TOOLS))
-    assert main(["--team", "tryout", "--models", REPO_MODELS, "--huddlefield", server, "Q?"], query_fn) == 1
+    server = stub_command("--tools", ",".join(SERVER_TOOLS), *PEOPLE)
+    assert main(["--team", "tryout", "--models", REPO_MODELS, "--huddlefield", server, "--yes", "Q?"], query_fn) == 1
     err = capsys.readouterr().err
     assert expected in err
     assert "secret detail" not in err

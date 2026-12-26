@@ -101,7 +101,7 @@ turn-taking) and produces reports with trends and suggestions for coaches.
   MIT/Apache-2.0/BSD allowlist). The assistant's `assistant/THIRD-PARTY-NOTICES.md` is by hand; a test checks its pins.
 - Assistant (`assistant/`, optional; venv in `assistant/.venv`, see `assistant/README.md`): from the repo root,
   `assistant/.venv/Scripts/python -m huddlefield_assistant --team <team> [--db <path>] --huddlefield "dotnet run --project
-  src/Huddlefield.Cli --no-build --" "question"` (paid per question: ask first); `--check-only` only checks the server's
+  src/Huddlefield.Cli --no-build --" "question"` (paid per question: ask first; it shows the coded question and waits for Enter, so add `--yes` without a terminal); `--check-only` only checks the server's
   tools (free). Tests in `assistant/`: `pytest`, `ruff format --check .`, `ruff check .`, `pip-audit --skip-editable`.
   A researcher subagent uses the tools and a writer subagent drafts the debrief; the replay tests use
   `assistant/tests/recordings/debrief.json`. Re-record it (paid, ask first): `assistant/.venv/Scripts/python

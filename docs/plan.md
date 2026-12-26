@@ -261,7 +261,7 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
       reporting
     - [x] From the manual run before going public: the assistant prints names (`--codes` keeps P1; ADR 0013 amended), says
       when the API key is rejected, and no longer shows the claude.ai connectors notice
-    - [ ] Assistant follow-up questions, with typed names turned into codes before anything is sent
+    - [x] Assistant follow-up questions, with typed names turned into codes before anything is sent
     - [ ] A totals-only report to share with management, and consent wording on who sees results
   - [ ] 6d: nuget.org and PyPI trusted publishing, build provenance attestations
   - [ ] 6e: huddlefield.ai: a site generator and the guides
