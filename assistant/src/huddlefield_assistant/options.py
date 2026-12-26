@@ -16,7 +16,10 @@ You have no Huddlefield tools yourself. First start the researcher with the coac
 writer with the researcher's whole summary and the question. Answer with the writer's draft unchanged.
 {RULES}
 If the coach names someone, ask for the pseudonym, which they can look up with `huddlefield people list`, and don't
-start a subagent. Don't suggest remedies about a person; `huddlefield analyze` does that with its own checks."""
+start a subagent. A question can come with earlier exchanges from the same conversation. Use them only to understand
+what it refers to, give each subagent a task that makes sense without them, and have the researcher fetch every number
+again. An anon label belongs to one meeting in one answer: never treat it as the same person in another. Don't suggest
+remedies about a person; `huddlefield analyze` does that with its own checks."""
 
 
 MAX_TURNS = 20
@@ -44,6 +47,10 @@ DISABLED_FEATURES = ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_CODE_DISABLE_CLA
 """Set to "1": the coach's own Claude Code memory and CLAUDE.md files for the folder never reach the run's context
 (`setting_sources=[]` alone leaves auto memory on)."""
 
+NO_TRANSCRIPT_VARIABLE = "CLAUDE_CODE_SKIP_PROMPT_HISTORY"
+"""Set to "1": the SDK's CLI doesn't save the run's transcript under the coach's Claude folder, where it would outlive a
+withdrawn consent (the Python SDK has no option for it)."""
+
 CONNECTORS_VARIABLE = "ENABLE_CLAUDEAI_MCP_SERVERS"
 """Set to "false": the coach's claude.ai connectors are never loaded (`strict_mcp_config` keeps them out too), and the
 SDK's CLI doesn't print its notice that the API key disables them."""
@@ -51,7 +58,7 @@ SDK's CLI doesn't print its notice that the API key disables them."""
 
 @dataclass(frozen=True)
 class ServerCommand:
-    """How to start the Huddlefield CLI: the executable and any arguments before `mcp` or `people`."""
+    """How to start the Huddlefield CLI: the executable and any arguments before `mcp`, `people` or `consent`."""
 
     command: str = "huddlefield"
     prefix: tuple[str, ...] = ()
@@ -62,6 +69,10 @@ class ServerCommand:
     def people_args(self, team: str, db: str | None) -> list[str]:
         """`people list` for the same workspace and store: who each pseudonym is, for the coach's screen only."""
         return self._with_store(["people", "list"], team, db)
+
+    def consent_args(self, team: str, db: str | None) -> list[str]:
+        """`consent list` likewise: compared between questions, never shown or sent."""
+        return self._with_store(["consent", "list"], team, db)
 
     def _with_store(self, verb: list[str], team: str, db: str | None) -> list[str]:
         store = [] if db is None else ["--db", db]
@@ -101,6 +112,7 @@ def build_options(
         env={
             **dict.fromkeys(CLEARED_VARIABLES, ""),
             **dict.fromkeys(DISABLED_FEATURES, "1"),
+            NO_TRANSCRIPT_VARIABLE: "1",
             CONNECTORS_VARIABLE: "false",
             "ANTHROPIC_API_KEY": key,
         },

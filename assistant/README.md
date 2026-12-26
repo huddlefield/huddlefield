@@ -15,10 +15,16 @@ Nothing in `src/` depends on it.
   `permission_mode="dontAsk"` denies anything not pre-approved without asking. There is no transcript-text opt-in.
 - Before any model call it lists the server's tools and refuses to start if they aren't exactly those four.
 - Claude sees people only as pseudonyms (P3) or per-result labels (anon-1); the server enforces consent per call.
-- The printed answer shows names. After the run has ended, the assistant asks `huddlefield people list` who each
-  pseudonym is and puts the names in on your machine; `--codes` leaves the pseudonyms in. People who agreed only to group
-  patterns stay `anon-1`. If the names can't be read, the answer is printed with pseudonyms and a note on stderr.
-- Your question is sent as you type it, so write P3, not the person's name (`huddlefield people list` shows who is who).
+- Names stay on your machine. The assistant asks `huddlefield people list` who each pseudonym is, changes full names,
+  labels and the words in them in your question to pseudonyms, and puts names back into the printed answer (`--codes`
+  leaves the pseudonyms in). People who agreed only to group patterns stay `anon-1`.
+- It shows the coded question and sends it only when you press Enter. That line is your check for what code can't
+  recognize: a misspelled name, or someone who isn't in the workspace. Nothing is sent if a name fits two people or the
+  names can't be read. A name that is also a word needs its capital: "mark" stays a word, and it tells you so.
+- After an answer you can ask a follow-up: a new paid run with its own limits that also gets the earlier coded questions
+  and answers. They are kept in memory only, and forgotten if anyone's consent, name or pseudonym changes. The Agent
+  SDK's transcript of the run is not saved.
+- `--yes` sends one question without asking, for scripts; it also sends nothing if a word might be a name.
 
 ## Install and run (Python 3.12 or later; development uses 3.12)
 ```pwsh

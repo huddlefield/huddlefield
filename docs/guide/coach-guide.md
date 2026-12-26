@@ -133,8 +133,8 @@ pseudonyms and numbers, and checks consent on every call. Only people whose newe
 later appear. Use a **Claude Team or Enterprise plan or the API** here, not a personal plan. The app must not be able
 to read the store's folder (`~/.huddlefield/`). Setup and deny rules: [Using Huddlefield from Claude apps](../mcp-clients.md).
 
-The optional assistant (`huddlefield-assistant`) drafts a debrief from the same tools and shows it with
-names, or with codes if you add `--codes`: see [Install](install.md#the-assistant-optional).
+The optional assistant (`huddlefield-assistant`) drafts a debrief from the same tools and takes follow-up questions. You
+write and read names, and Claude gets codes: see [Install](install.md#the-assistant-optional).
 
 ## Good practice
 
