@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Huddlefield.Core;
+using Huddlefield.Llm;
 
 namespace Huddlefield.Evals;
 
@@ -74,7 +75,7 @@ internal static class JudgeChecks
             disagreements += wrong;
             if (judgement.Usage is { } u)
             {
-                cost += Pricing.Cost(judgeModelName, u.InputTokens - u.CacheReadTokens - u.CacheWriteTokens, u.OutputTokens, u.CacheReadTokens, u.CacheWriteTokens) ?? 0;
+                cost += ModelPrices.Cost(judgeModelName, u) ?? 0;
             }
 
             lines.Add(!completed

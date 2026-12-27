@@ -264,7 +264,7 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
     - [x] Assistant follow-up questions, with typed names turned into codes before anything is sent
     - [ ] The assistant in .NET, `huddlefield ask` (ADR 0019; the Python one stays in the repo, fixes only)
       - [x] The decision and the name rules (`QuestionNames` in Privacy; same cases as `names.py`)
-      - [ ] The command: tool loop in Llm, $1.00 cap in code, confirmation and follow-ups, a free `--check-only` in CI
+      - [x] The command: tool loop in Llm, $1.00 cap in code, confirmation and follow-ups, a free `--check-only` in CI
       - [ ] Compare both on the same practice questions (paid, ask first), decide what releases ship, update the guides
     - [ ] A totals-only report to share with management, and consent wording on who sees results
   - [ ] 6d: nuget.org and PyPI trusted publishing, build provenance attestations

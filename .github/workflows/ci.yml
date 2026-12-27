@@ -318,6 +318,14 @@ jobs:
           if ($bad.ExitCode -ne 1 -or $badOut -or -not ($badErr -match "No workspace 'nope'")) {
             throw "mcp --team nope: exit $($bad.ExitCode), stdout '$badOut', stderr '$badErr'" }
           "MCP smoke test passed."
+          # huddlefield ask (ADR 0019): the same server inside the app, on the same store. Free: --check-only sends nothing and
+          # needs no key; without a terminal a question is refused before anything is sent. AskCommandTests covers the talk.
+          $ready = dotnet $cli.FullName ask --team demo --db $db --check-only 2>&1
+          if ($LASTEXITCODE -ne 0 -or -not ("$ready" -match 'exactly the expected session tools')) { throw "ask --check-only: exit $LASTEXITCODE`n$ready" }
+          $refused = '' | dotnet $cli.FullName ask 'Who spoke the most?' --team demo --db $db 2>&1
+          if ($LASTEXITCODE -ne 2 -or -not ("$refused" -match 'Add --yes')) { throw "ask without a terminal: exit $LASTEXITCODE`n$refused" }
+          $global:LASTEXITCODE = 0
+          "Ask smoke test passed."
 
       # M7 Step 4: the packed tool installs, reports its version and carries its data folders, so a broken pack shows
       # up here and not at a release tag (release.yml runs the same script). Last, because packing with another version

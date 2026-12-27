@@ -52,7 +52,7 @@ public static class McpCommand
     /// Each loadable lens, through the same loader <c>analyze</c> uses. Nothing here stops the server: the metrics tools
     /// don't need lenses, and a lens left out only hides its findings and its resource.
     /// </summary>
-    private static async Task<IReadOnlyList<LensDefinition>> LensesAsync(
+    internal static async Task<IReadOnlyList<LensDefinition>> LensesAsync(
         string lensesRoot, TextWriter error, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -103,8 +103,8 @@ public static class McpCommand
         }
     }
 
-    /// <summary>Checks the store and the workspace before serving: null when usable, else the exit code.</summary>
-    private static async Task<int?> CheckAsync(string team, string fullPath, TextWriter error, CancellationToken cancellationToken)
+    /// <summary>Checks the store and the workspace before serving (also for <c>ask</c>): null when usable, else the exit code.</summary>
+    internal static async Task<int?> CheckAsync(string team, string fullPath, TextWriter error, CancellationToken cancellationToken)
     {
         // The server is usually started with --db from a client's config, so the hint names it too.
         var noWorkspace = $"No workspace '{team.Trim()}' in {fullPath}: create it with: {StoreAccess.CreateWorkspaceHint(team)} --db \"{fullPath}\"";
@@ -129,7 +129,7 @@ public static class McpCommand
         {
             await error.WriteLineAsync(
                 $"The database at {fullPath} needs an upgrade the read-only server can't make: run "
-                + $"huddlefield people list --team \"{team.Trim()}\" --db \"{fullPath}\" once, then start the server again.").ConfigureAwait(false);
+                + $"huddlefield people list --team \"{team.Trim()}\" --db \"{fullPath}\" once, then start this command again.").ConfigureAwait(false);
             return 1;
         }
         catch (Exception ex) when (ex is StoreUnavailableException || StoreAccess.IsStoreError(ex))

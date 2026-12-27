@@ -245,8 +245,50 @@ mcp.SetAction(async (parseResult, cancellationToken) =>
         Path.Combine(AppContext.BaseDirectory, "playbook"), input, output, Console.Error, cancellationToken).ConfigureAwait(false);
 });
 
+var askQuestion = new Argument<string?>("question")
+{
+    Description = "What to ask about the team's stored meetings. Names in it become codes (P1) before anything is sent.",
+    Arity = ArgumentArity.ZeroOrOne,
+};
+var askTeam = WorkspaceOption();
+var askModel = new Option<string>("--model")
+{
+    Description = "Model from lenses/models.json (haiku, sonnet, opus).",
+    HelpName = "name",
+    DefaultValueFactory = _ => AskCommand.DefaultModel,
+};
+var askCodes = new Option<bool>("--codes") { Description = "Show people as codes (P1) in the answer instead of names." };
+var askYes = new Option<bool>("--yes") { Description = "Send one question without asking first (paid; for scripts)." };
+var askCheckOnly = new Option<bool>("--check-only") { Description = "Only check the team's store and the session tools (free, no API key)." };
+var ask = new Command(
+    "ask",
+    "Ask Claude about the team's stored meetings (HUDDLEFIELD_ANTHROPIC_API_KEY; paid; stops before a question could cost more than $1.00, retried calls not counted). Shows what will be sent and waits for Enter; then you can ask follow-ups.")
+{
+    askQuestion,
+    askTeam,
+    askModel,
+    askCodes,
+    askYes,
+    askCheckOnly,
+};
+ask.SetAction((parseResult, cancellationToken) =>
+{
+    if (OperatingSystem.IsWindows() && !Console.IsInputRedirected)
+    {
+        // Otherwise a typed name with a letter outside the console's code page (Łukasz) arrives changed and stays uncoded.
+        Console.InputEncoding = Encoding.Unicode;
+    }
+
+    return AskCommand.RunAsync(
+        new AskRequest(
+            parseResult.GetValue(askQuestion), parseResult.GetValue(askTeam)!, parseResult.GetValue(databaseOption)!, parseResult.GetValue(askModel)!,
+            parseResult.GetValue(askCodes), parseResult.GetValue(askYes), parseResult.GetValue(askCheckOnly)),
+        Path.Combine(AppContext.BaseDirectory, "lenses"), () => new QuestionRunner(ChatClientFactory.CreateWithoutFallback()),
+        Console.IsInputRedirected ? null : AskTerminal.FromConsole(), Console.Out, Console.Error, cancellationToken);
+});
+
 var root = new RootCommand(
     "Huddlefield: conversation analysis for coaches. " + MarkdownReport.IntendedUse
-    + " Lenses and suggestions use Claude, by Anthropic; Huddlefield is not affiliated with or endorsed by Anthropic.") { analyze, workspace, people, consent, trend, mcp };
+    + " Lenses and suggestions use Claude, by Anthropic; Huddlefield is not affiliated with or endorsed by Anthropic.") { analyze, workspace, people, consent, trend, ask, mcp };
 root.Options.Add(databaseOption);
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

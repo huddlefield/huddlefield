@@ -1,4 +1,5 @@
 using Anthropic;
+using Anthropic.Core;
 using Microsoft.Extensions.AI;
 
 namespace Huddlefield.Llm;
@@ -27,7 +28,19 @@ public static class ChatClientFactory
 
     public static IChatClient Create() => Create(Environment.GetEnvironmentVariable(ApiKeyVariable));
 
-    internal static IChatClient Create(string? apiKey, HttpMessageHandler? handler = null, int maxRetries = MaxRetries)
+    /// <summary>For <see cref="QuestionRunner"/>: a declined call stays declined. A fallback model bills at its own price
+    /// and the answer's usage leaves out the declined attempt, so the cost cap couldn't count either.</summary>
+    public static IChatClient CreateWithoutFallback() => CreateWithoutFallback(Environment.GetEnvironmentVariable(ApiKeyVariable));
+
+    internal static IChatClient CreateWithoutFallback(string? apiKey, HttpMessageHandler? handler = null, int maxRetries = MaxRetries) =>
+        Client(apiKey, handler, maxRetries).AsIChatClient();
+
+    // The beta client is needed for server-side refusal fallback; see RefusalFallbackChatClient. No default model:
+    // every call names one from lenses/models.json.
+    internal static IChatClient Create(string? apiKey, HttpMessageHandler? handler = null, int maxRetries = MaxRetries) =>
+        new RefusalFallbackChatClient(Client(apiKey, handler, maxRetries).Beta.AsIChatClient());
+
+    private static AnthropicClient Client(string? apiKey, HttpMessageHandler? handler, int maxRetries)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -35,15 +48,18 @@ public static class ChatClientFactory
                 $"No API key: set the {ApiKeyVariable} user environment variable to an Anthropic API key.");
         }
 
-        // The key is passed explicitly, so the SDK never falls back to ANTHROPIC_API_KEY or a CLI profile.
+        // The key, address and token are passed explicitly, so nothing in the coach's shell (ANTHROPIC_API_KEY, _BASE_URL,
+        // _AUTH_TOKEN, a CLI profile) can take over or send the text elsewhere.
         // The handler and retry count are test seams: requests are captured offline, and a test of what a failure
         // becomes needn't wait through the SDK's backoff.
-        var client = handler is null
-            ? new AnthropicClient { ApiKey = apiKey, MaxRetries = maxRetries, Timeout = AttemptTimeout }
-            : new AnthropicClient { ApiKey = apiKey, MaxRetries = maxRetries, Timeout = AttemptTimeout, HttpClient = new HttpClient(handler) };
-
-        // The beta client is needed for server-side refusal fallback; see RefusalFallbackChatClient. No default model:
-        // every call names one from lenses/models.json.
-        return new RefusalFallbackChatClient(client.Beta.AsIChatClient());
+        var options = new ClientOptions
+        {
+            ApiKey = apiKey,
+            AuthToken = null,
+            BaseUrl = EnvironmentUrl.Production,
+            MaxRetries = maxRetries,
+            Timeout = AttemptTimeout,
+        };
+        return new AnthropicClient(handler is null ? options : options with { HttpClient = new HttpClient(handler) });
     }
 }

@@ -92,7 +92,7 @@ internal static partial class StructuredCall
     // The call failed after the SDK's own retries (the caller checks it wasn't cancelled: that stops the run). The
     // reason names the status only: an error body can quote the request, so it is never shown or kept. Statuses the
     // SDK retries can pass on a later run; the others need a fix first.
-    private static (string Reason, bool CanRetry)? ApiFailure(Exception ex) => ex switch
+    internal static (string Reason, bool CanRetry)? ApiFailure(Exception ex) => ex switch
     {
         AnthropicApiException api when Describe(api.StatusCode) is var (label, canRetry) => (
             string.Create(CultureInfo.InvariantCulture, $"The API call failed with HTTP {(int)api.StatusCode}{label}{(canRetry ? " after retrying" : "")}."),
@@ -102,6 +102,8 @@ internal static partial class StructuredCall
         AnthropicException => ("The API's answer could not be read.", false),
         _ => null,
     };
+
+    internal static bool IsKeyRejected(Exception ex) => ex is AnthropicApiException { StatusCode: HttpStatusCode.Unauthorized };
 
     private static (string Label, bool CanRetry) Describe(HttpStatusCode status) => (int)status switch
     {
@@ -140,20 +142,22 @@ internal static partial class StructuredCall
 
     // The Anthropic IChatClient puts cache reads in CachedInputTokenCount and cache writes in AdditionalCounts;
     // InputTokenCount already includes both. Other providers may report only input and output.
-    private static LensUsage? AddUsage(LensUsage? total, UsageDetails? usage)
+    internal static LensUsage? UsageOf(UsageDetails? usage)
     {
         if (usage is null)
         {
-            return total;
+            return null;
         }
 
         long cacheWrite = 0;
         usage.AdditionalCounts?.TryGetValue(CacheCreationKey, out cacheWrite);
-        var call = new LensUsage(
+        return new LensUsage(
             usage.InputTokenCount ?? 0,
             usage.CachedInputTokenCount ?? 0,
             cacheWrite,
             usage.OutputTokenCount ?? 0);
-        return total is null ? call : total.Add(call);
     }
+
+    private static LensUsage? AddUsage(LensUsage? total, UsageDetails? usage) =>
+        UsageOf(usage) is not { } call ? total : total is null ? call : total.Add(call);
 }

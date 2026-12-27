@@ -35,6 +35,7 @@ class Talk:
     def __init__(self, monkeypatch, capsys):
         self.sent = []
         self.options = []
+        self.events = []
         self.monkeypatch = monkeypatch
         self.capsys = capsys
 
@@ -45,6 +46,7 @@ class Talk:
             return None
 
         def read_line(*_):
+            self.events.append("read")
             try:
                 return next(lines)
             except StopIteration:
@@ -68,6 +70,7 @@ class Talk:
         self.monkeypatch.setattr(assistant, "check_server", no_check)
         self.monkeypatch.setattr(assistant, "read_people", read_people)
         self.monkeypatch.setattr("builtins.input", read_line)
+        self.monkeypatch.setattr(assistant, "_discard_typed", lambda: self.events.append("discard"))
         self.monkeypatch.setattr("sys.stdin.isatty", lambda: tty, raising=False)
         code = assistant.main(["--team", "t", "--models", REPO_MODELS, *flags, question], query_fn)
         out, err = self.capsys.readouterr()
@@ -101,6 +104,11 @@ def test_codes_shows_codes_but_still_sends_codes(talk):
     _, out, _ = talk.run("Did Dana talk?", typed=["", ""], answers=[answer("P1 did.")], flags=["--codes"])
     assert talk.sent == ["Did P1 talk?"]
     assert out == "P1 did.\n"
+
+
+def test_what_was_typed_too_early_is_dropped_before_each_confirmation_only(talk):
+    talk.run("How was Dana?", typed=["", "And Sam?", "", ""], answers=[answer("P1 led."), answer("P2 followed.")])
+    assert talk.events == ["discard", "read", "read", "discard", "read", "read"]
 
 
 @pytest.mark.parametrize("reply", ["n", "no", "what?"])

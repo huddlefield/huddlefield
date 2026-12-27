@@ -71,7 +71,7 @@ flowchart TB
   F -- "lens outputs" --> CL
 ```
 
-Everything inside the local boundary runs on the coach's machine or in the customer's tenant. The Python assistant, Claude Desktop and Claude Code reach stored results only through the MCP server, never by reading the store directly (their setup denies the store's folder to their file tools; ADR 0013). The assistant also calls the CLI's `people list` and `consent list`, only to change names to pseudonyms and back locally and to notice a consent change between questions. Each step maps to one project under `src/` (see Repo layout).
+Everything inside the local boundary runs on the coach's machine or in the customer's tenant. The Python assistant, Claude Desktop and Claude Code reach stored results only through the MCP server, never by reading the store directly (their setup denies the store's folder to their file tools; ADR 0013). `huddlefield ask` does the same inside the CLI's own process, and reads people and consent from the store for the coach's screen only (ADR 0019). The Python assistant also calls the CLI's `people list` and `consent list`, only to change names to pseudonyms and back locally and to notice a consent change between questions. Each step maps to one project under `src/` (see Repo layout).
 
 **Component interactions**
 
@@ -81,18 +81,20 @@ flowchart LR
   API["Huddlefield.Api (upload, hosted UI)"] --> CORE
   MCP["Huddlefield.Mcp (tools for Claude apps)"] --> CORE
   PY["Python assistant (Agent SDK)"] -- "MCP only" --> MCP
+  ASK["huddlefield ask (.NET)"] -- "MCP in process" --> MCP
   subgraph CORE["Pipeline: Huddlefield.Core orchestrates"]
     I[Ingest] --> P[Privacy] --> L[Lens engine] --> V[Validation] --> PR[Profile service] --> PB[Playbook engine] --> R[Reports]
   end
   L --> LLM["Huddlefield.Llm: IChatClient, caching, batches, retries"]
   PB --> LLM
+  ASK --> LLM
   LLM --> CL["Claude API or local model"]
   PR --> S[("Store")]
   R --> S
   MCP -. "reads trends" .-> S
 ```
 
-The CLI, API and MCP server all hand work to the same orchestrator. The Python assistant never touches the pipeline directly; it goes through MCP. Two components need Claude: the Lens engine and the Playbook engine. Both go through Huddlefield.Llm, which is the single place where caching, batching, retries and provider switching live.
+The CLI, API and MCP server all hand work to the same orchestrator. The Python assistant never touches the pipeline directly; it goes through MCP. Three components need Claude: the Lens engine, the Playbook engine and `huddlefield ask`. All go through Huddlefield.Llm, which is the single place where caching, batching, retries and provider switching live.
 
 ## Lens modules
 
@@ -391,7 +393,7 @@ Alberta's PIPA, federal PIPEDA and GDPR in the EU all expect meaningful, informe
 
 ## Data flow to the LLM
 
-Only pseudonymized, redacted transcript text and lens prompts cross the trust boundary to the model. Names, the pseudonym map, audio and metrics history stay local. The one exception is the coach's own Claude app through the MCP server: stored numbers and codes, pseudonymized, each call checked against current consent (ADR 0013). They never enter a lens, synthesis or selection call. In the hosted tier, they stay in the customer's tenant store.
+Only pseudonymized, redacted transcript text and lens prompts cross the trust boundary to the model. Names, the pseudonym map, audio and metrics history stay local. The one exception is what the coach asks through the MCP server, from their own Claude app or with the assistant (`huddlefield ask`, or the Python one): stored numbers and codes, pseudonymized, each call checked against current consent (ADR 0013, 0019). They never enter a lens, synthesis or selection call. In the hosted tier, they stay in the customer's tenant store.
 
 1. **Redact (local, no LLM).** Participant names become `P1…Pn`. Names and aliases of the workspace's other people, who didn't speak, become their own workspace pseudonym too (a name part shared with a speaker stays the speaker's; generic labels like "Speaker 4" are left alone); they are never participants. Regex and a local NER pass (Microsoft Presidio or similar) mask emails, phone numbers, organizations and places. The reverse map is kept in memory or in the local store and is never sent.
 2. **Chunk (local, M4 Step 7).** A short session goes in whole. A long one is split per lens by `SessionChunks` on utterance boundaries: a chunk ends at lens.json `chunking.max_utterances` or at `max_tokens` (estimated, characters ÷ 4), whichever comes first. Every lens writes about one finding per utterance, so the output limit binds long before the context window does: a one-hour meeting (roughly 600–1,200 utterances, 15–20k input tokens) needs 40–80k output tokens per lens, so 150 utterances a chunk (about 10k output tokens, within the 16k limit) gives 4–8 chunks per lens. The `overlap_utterances` before a chunk stay inside `<transcript>` (where the prompts allow citing ids), each line marked `(context)`, with a fixed note in the user turn (not prompt.md, so caching and the lens version stay): read them and cite them as reply targets, but don't code them. In code, a finding that codes a context utterance is left out (expected overlap, not counted as a drop), and one citing any id its chunk wasn't sent is dropped and counted (rule 3). `ChunkResults` merges a lens's chunks all or nothing: any failed chunk fails the lens (worth a retry only if no chunk was inconclusive), otherwise any inconclusive one makes it inconclusive, naming the chunk ("Chunk 2 of 4 (u0151–u0300)") and counting the others, so stored results always cover the whole meeting; the answering model is the one that answered most chunks. Evidence, reply targets and patterns are then checked against the whole session. Every chunk of every lens goes through the one cap of 4 calls; each lens's first chunk goes first (later chunks read its prompt cache once it has answered; chunks running alongside it can't), and once a chunk stops, that lens's chunks not yet sent are skipped. A running "session so far" summary is not used yet (later: it would need chunks to run in order and an extra call each).
@@ -431,7 +433,7 @@ Claude-only features (caching, forced tool use, batches) sit behind capability f
 
 ## Agentic assistant and MCP server
 
-The lenses are exposed once, as an MCP server. Both the Python assistant and any external Claude client reuse that server.
+The lenses are exposed once, as an MCP server. `huddlefield ask`, the Python assistant and any external Claude client reuse that server.
 
 **MCP server (`Huddlefield.Mcp`, C#, official MCP C# SDK)**
 
@@ -460,6 +462,25 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
 - **Instructions (sent at initialize; static, M6 Step 5):** the user is the coach; people are pseudonyms or per-result labels, and a name is asked back as a pseudonym the coach looks up with `huddlefield people list`; no text; left-out items are counted, never inferred; behaviour, not personality. Added after the try-out showed models taking the user for a team member.
 - **Prompts:** `debrief(session_id)`: a fixed template (no store read) that walks `get_session_metrics`, `get_findings`, the lens resources and, for a notable change, `compare_sessions`; it repeats the rules (behaviour not personality, pseudonyms only, withheld items as counts, no remedies for a person). An unknown URI, an unknown prompt or a bad argument is a protocol error with a fixed message (ADR 0013, amended in M6 Step 4).
 - **Errors:** tool results with `isError` and `{category, retryable, message}`, never bare exceptions. The categories are `invalid_input`, `not_found`, `consent`, `unavailable` (store missing, locked or older schema) and `internal`. A message never echoes arguments, names or exception text. Tool descriptions say when *not* to use each tool, which keeps tool selection reliable.
+
+**`huddlefield ask` (.NET, ADR 0019)**
+
+- Answers the same open questions as the Python assistant below, without Python. `Huddlefield.Cli` runs the MCP server in
+  process (`SessionTools`, over in-memory pipes) and refuses to start unless it offers exactly the four tools; every call goes
+  through the server's own consent checks.
+- `QuestionRunner` in `Huddlefield.Llm` holds the loop behind `IChatClient` and gets the tools as a list, so Llm knows nothing
+  of MCP or the store. A researcher may call only those tools, at most 12 rounds, the last one without lookups; then a writer
+  with no tools sees the question and the researcher's summary. Both get today's date, which no tool returns. A tool that wasn't given is never run.
+- Limits: before each call, what the question has cost so far plus the most the call could cost (every new byte as a token
+  written to the cache, and a full 8,000-token answer) must stay within $1.00.
+  The writer's call is reserved from the start, and the researcher has to sum up once another round wouldn't fit. Prices are in `ModelPrices`, shared with the evals;
+  a model without one is refused, and a test pins the model ids they were checked for. No refusal fallback here. Not
+  counted: a call that failed or timed out, which the SDK may retry up to three times.
+- Names, confirmation and follow-ups work as in the Python assistant, but people and consent are read straight from the store
+  (`AskPeople`), before the coded question is shown and again after Enter. If anything changed, the earlier exchanges are
+  forgotten and the question is coded and shown again. History is in memory only (`AskHistory`).
+- The answer goes to stdout, everything else to stderr. `--check-only` is free and needs no key. Exit codes: 0 done, 1 the
+  last question failed, 2 a problem to fix first, 130 stopped.
 
 **Session assistant (`assistant/`, Python, Claude Agent SDK)**
 

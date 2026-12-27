@@ -25,6 +25,9 @@
       "Bash(dotnet run --project src/Huddlefield.Cli *--db*--db*)",
       "Bash(dotnet run --project src/Huddlefield.Cli *\"*)",
       "Bash(dotnet run --project src/Huddlefield.Cli *'*)",
+      "Bash(dotnet run --project src/Huddlefield.Cli * ask *)",
+      "Bash(dotnet run --project src/Huddlefield.Cli *--lens*)",
+      "Bash(dotnet run --project src/Huddlefield.Cli *--suggest*)",
       "Bash(pwsh -NoProfile -File scripts/new-tryout-store.ps1 *-Lens*)"
     ],
     "deny": [
