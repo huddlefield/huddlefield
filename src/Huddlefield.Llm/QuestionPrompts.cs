@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Huddlefield.Llm;
 
 /// <summary>The two system prompts of <c>huddlefield ask</c> (ADR 0019). The Python assistant's <c>agents.py</c> and
@@ -39,6 +41,10 @@ internal static class QuestionPrompts
 
     /// <summary>Sent with the last lookups, when the researcher may make no more.</summary>
     public const string NoMoreLookups = "That was the last lookup. Write the summary now from what you have, and say what is missing.";
+
+    /// <summary>Without the date, "last month" would be a guess: no tool returns it.</summary>
+    public static string WithDate(string question, DateOnly today) =>
+        string.Create(CultureInfo.InvariantCulture, $"Today is {today:yyyy-MM-dd}.\n\n{question}");
 
     public static string ForWriter(string question, string summary) =>
         $"{question}\n\n<researcher_summary>\n{summary}\n</researcher_summary>";

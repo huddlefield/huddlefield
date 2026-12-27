@@ -129,6 +129,8 @@ class Assistant:
             earlier = len(self._conversation)
             with_earlier = f" (with the last {earlier} coded {_exchanges(earlier)})" if earlier else ""
             _say(f"Will send{with_earlier}: {question}")
+            # Only an Enter pressed after the coded question is on screen counts; an earlier one is dropped.
+            _discard_typed()
             answer = _read_line("Press Enter to send it (paid), or type n to cancel: ")
             if answer is None or answer.casefold() not in {"", "y", "yes"}:
                 _say("Not sent.")
@@ -210,6 +212,19 @@ def _exchanges(count: int) -> str:
 
 def _say(text: str) -> None:
     print(text, file=sys.stderr, flush=True)
+
+
+def _discard_typed() -> None:
+    """Drop what was typed in the terminal but not read yet."""
+    if os.name == "nt":
+        import msvcrt
+
+        while msvcrt.kbhit():
+            msvcrt.getwch()
+    else:
+        import termios
+
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)
 
 
 def _read_line(prompt: str) -> str | None:

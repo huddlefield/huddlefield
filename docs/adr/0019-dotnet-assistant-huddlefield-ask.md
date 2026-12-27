@@ -44,8 +44,9 @@ the same as for any other client.
 
 **Consequences:** Two copies of the name rules (`QuestionNames` and `names.py`) must change together; the same test cases
 run on both. No rule catches every name: a misspelled one, someone outside the workspace, a name behind a company
-("Acme - Dana Lee"), or a word-name in lower case ("do" for Do) stays as typed, so the coach sees the coded question before
-it goes. Merging two people now keeps the other's name as a label, or neither redaction nor `ask` would know it. Prices must be kept current, since the cap depends on them. An answer can differ from the Python one, because
+("Acme - Dana Lee"), a word-name in lower case ("do" for Do) or the team's own name stays as typed, so the coach sees the coded question before
+it goes. Merging two people now keeps the other's name as a label, or neither redaction nor `ask` would know it. Prices must be kept current, since the cap depends on them. The cap
+doesn't see a call that failed or timed out and was sent again by the SDK, should Anthropic bill it. An answer can differ from the Python one, because
 no coordinator rewrites the question. The data sent, and to whom, is the same, so the consent form doesn't change.
 
 **Exam link:** Agentic architecture — when the order of the steps is known, fix it in code and leave the model only the

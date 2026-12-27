@@ -10,6 +10,8 @@ public sealed class QuestionRunnerTests
 {
     private static readonly ModelEntry Sonnet = new("sonnet", "anthropic", "claude-sonnet-5-5");
 
+    private static readonly DateOnly Today = new(2026, 12, 27);
+
     private readonly List<string> _lookedUp = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -32,7 +34,7 @@ public sealed class QuestionRunnerTests
     {
         using var client = new FakeChatClient().LookUp(Usage(), Call()).Reply("P1 spoke most in s1.", usage: Usage()).Reply(" P1 did. ", usage: Usage());
 
-        var answer = await new QuestionRunner(client).AskAsync("Who spoke most?", [Tool()], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Who spoke most?", Today, [Tool()], Sonnet, Token);
 
         Assert.Equal("P1 did.", answer.Text);
         Assert.Null(answer.Problem);
@@ -45,6 +47,7 @@ public sealed class QuestionRunnerTests
         Assert.Contains("Who spoke most?", writer.Messages[1].Text, StringComparison.Ordinal);
         Assert.Contains("<researcher_summary>\nP1 spoke most in s1.\n</researcher_summary>", writer.Messages[1].Text, StringComparison.Ordinal);
         Assert.Equal(2, writer.Messages.Count);
+        Assert.All(client.Calls, c => Assert.StartsWith("Today is 2026-12-27.\n\nWho spoke", c.Messages[1].Text, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -54,7 +57,7 @@ public sealed class QuestionRunnerTests
     {
         using var client = new FakeChatClient().LookUp(Usage(), Call(name)).Reply("s").Reply("a");
 
-        await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+        await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
         Assert.Empty(_lookedUp);
         var result = Assert.IsType<FunctionResultContent>(client.Calls[1].Messages[^1].Contents[0]);
@@ -72,7 +75,7 @@ public sealed class QuestionRunnerTests
 
         client.Reply("What I have.", usage: Usage()).Reply("Answer.", usage: Usage());
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
         Assert.Equal("Answer.", answer.Text);
         Assert.Equal(QuestionRunner.MaxRounds + 1, client.Calls.Count);
@@ -90,10 +93,10 @@ public sealed class QuestionRunnerTests
             client.LookUp(Usage(), Call());
         }
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
         Assert.Null(answer.Text);
-        Assert.Contains("more than 12 rounds", answer.Problem, StringComparison.Ordinal);
+        Assert.Contains("more lookups than one question may make", answer.Problem, StringComparison.Ordinal);
         Assert.Equal(QuestionRunner.MaxRounds - 1, _lookedUp.Count);
         Assert.Equal(QuestionRunner.MaxRounds, client.Calls.Count);
     }
@@ -104,11 +107,49 @@ public sealed class QuestionRunnerTests
         // $0.80 so far; the next call holds at least 400,000 tokens, which could be written to the cache for $1.00.
         using var client = new FakeChatClient().LookUp(Usage(input: 400_000, output: 0), Call());
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
         Assert.Single(client.Calls);
         Assert.Equal(0.80m, answer.CostUsd);
         Assert.Contains("$1.00", answer.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhenAnotherRoundWouldNotFit_TheResearcherWrapsUp_AndTheWriterStillAnswers()
+    {
+        // $0.50 so far: enough for a summary and an answer, not for more lookups as well.
+        using var client = new FakeChatClient().LookUp(Usage(output: 50_000), Call()).Reply("What I have.", usage: Usage()).Reply("Answer.", usage: Usage());
+
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
+
+        Assert.Equal("Answer.", answer.Text);
+        Assert.Equal(ChatToolMode.None, client.Calls[1].Options!.ToolMode);
+        Assert.Contains("last lookup", client.Calls[1].Messages[^1].Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("haiku")]
+    [InlineData("sonnet")]
+    [InlineData("opus")]
+    public async Task EveryShippedModel_MayLookThingsUpAfterALongConversation(string model)
+    {
+        using var client = new FakeChatClient().LookUp(Usage(5000), Call()).Reply("s", usage: Usage()).Reply("a", usage: Usage());
+
+        await new QuestionRunner(client).AskAsync(new string('x', 12_500), Today, [Tool()], Sonnet with { Name = model }, Token);
+
+        Assert.Equal(ChatToolMode.Auto, client.Calls[1].Options!.ToolMode);
+    }
+
+    [Fact]
+    public async Task AStoppedQuestion_StillSaysWhatItCost()
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var stops = AIFunctionFactory.Create(string () => { stop.Cancel(); throw new IOException("pipe closed"); }, "list_sessions");
+        using var client = new FakeChatClient().LookUp(Usage(), new FunctionCallContent("c1", "list_sessions"));
+
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [stops], Sonnet, stop.Token);
+
+        Assert.Equal(("Stopped.", 0.003m), (answer.Problem, answer.CostUsd));
     }
 
     [Fact]
@@ -117,7 +158,7 @@ public sealed class QuestionRunnerTests
         using var client = new FakeChatClient().LookUp(Usage(), Call());
 
         // 500,000 bytes are at most 500,000 tokens: $1.25 written to sonnet's cache.
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool(result: new string('x', 500_000))], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool(result: new string('x', 500_000))], Sonnet, Token);
 
         Assert.Single(client.Calls);
         Assert.Contains("$1.00", answer.Problem, StringComparison.Ordinal);
@@ -130,7 +171,7 @@ public sealed class QuestionRunnerTests
     {
         using var client = new FakeChatClient().Reply("summary").Reply("answer");
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet with { Name = model }, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet with { Name = model }, Token);
 
         Assert.InRange(answer.CostUsd, (decimal)atLeast, QuestionRunner.MaxCostUsd);
     }
@@ -140,7 +181,7 @@ public sealed class QuestionRunnerTests
     {
         using var client = new FakeChatClient();
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet with { Name = "fable" }, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet with { Name = "fable" }, Token);
 
         Assert.Empty(client.Calls);
         Assert.Contains("no price", answer.Problem, StringComparison.Ordinal);
@@ -153,7 +194,7 @@ public sealed class QuestionRunnerTests
         {
             using var client = new FakeChatClient().Reply("half an ans", reason, Usage());
 
-            var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+            var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
             Assert.Null(answer.Text);
             Assert.Contains(problem, answer.Problem, StringComparison.Ordinal);
@@ -167,7 +208,7 @@ public sealed class QuestionRunnerTests
         var broken = AIFunctionFactory.Create(string () => throw new IOException("secret path"), "list_sessions");
         using var client = new FakeChatClient().LookUp(Usage(), new FunctionCallContent("c1", "list_sessions"));
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [broken], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [broken], Sonnet, Token);
 
         Assert.Equal("The stored meetings could not be read.", answer.Problem);
     }
@@ -180,7 +221,7 @@ public sealed class QuestionRunnerTests
         using var handler = new StubApiHandler(steps: [status]);
         using var client = ChatClientFactory.CreateWithoutFallback("sk-test-key", handler, maxRetries: 0);
 
-        var answer = await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+        var answer = await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
         Assert.Equal(keyRejected, answer.KeyRejected);
         Assert.Contains(expected, answer.Problem, StringComparison.Ordinal);
@@ -199,7 +240,7 @@ public sealed class QuestionRunnerTests
         using var handler = new StubApiHandler("claude-sonnet-5-5", LookUp(1), LookUp(2), HttpStatusCode.BadRequest);
         using var client = ChatClientFactory.CreateWithoutFallback("sk-test-key", handler, maxRetries: 0);
 
-        await new QuestionRunner(client).AskAsync("Q?", [Tool()], Sonnet, Token);
+        await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
 
         Assert.Equal(3, handler.Requests);
         var body = JsonDocument.Parse(handler.Body).RootElement;

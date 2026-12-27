@@ -1,4 +1,5 @@
 using Anthropic;
+using Anthropic.Core;
 using Microsoft.Extensions.AI;
 
 namespace Huddlefield.Llm;
@@ -47,11 +48,18 @@ public static class ChatClientFactory
                 $"No API key: set the {ApiKeyVariable} user environment variable to an Anthropic API key.");
         }
 
-        // The key is passed explicitly, so the SDK never falls back to ANTHROPIC_API_KEY or a CLI profile.
+        // The key, address and token are passed explicitly, so nothing in the coach's shell (ANTHROPIC_API_KEY, _BASE_URL,
+        // _AUTH_TOKEN, a CLI profile) can take over or send the text elsewhere.
         // The handler and retry count are test seams: requests are captured offline, and a test of what a failure
         // becomes needn't wait through the SDK's backoff.
-        return handler is null
-            ? new AnthropicClient { ApiKey = apiKey, MaxRetries = maxRetries, Timeout = AttemptTimeout }
-            : new AnthropicClient { ApiKey = apiKey, MaxRetries = maxRetries, Timeout = AttemptTimeout, HttpClient = new HttpClient(handler) };
+        var options = new ClientOptions
+        {
+            ApiKey = apiKey,
+            AuthToken = null,
+            BaseUrl = EnvironmentUrl.Production,
+            MaxRetries = maxRetries,
+            Timeout = AttemptTimeout,
+        };
+        return new AnthropicClient(handler is null ? options : options with { HttpClient = new HttpClient(handler) });
     }
 }

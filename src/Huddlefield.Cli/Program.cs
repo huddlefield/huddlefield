@@ -262,7 +262,7 @@ var askYes = new Option<bool>("--yes") { Description = "Send one question withou
 var askCheckOnly = new Option<bool>("--check-only") { Description = "Only check the team's store and the session tools (free, no API key)." };
 var ask = new Command(
     "ask",
-    "Ask Claude about the team's stored meetings (HUDDLEFIELD_ANTHROPIC_API_KEY; paid, at most $1.00 a question). Shows what will be sent and waits for Enter; then you can ask follow-ups.")
+    "Ask Claude about the team's stored meetings (HUDDLEFIELD_ANTHROPIC_API_KEY; paid; stops before a question could cost more than $1.00, retried calls not counted). Shows what will be sent and waits for Enter; then you can ask follow-ups.")
 {
     askQuestion,
     askTeam,
@@ -284,7 +284,7 @@ ask.SetAction((parseResult, cancellationToken) =>
             parseResult.GetValue(askQuestion), parseResult.GetValue(askTeam)!, parseResult.GetValue(databaseOption)!, parseResult.GetValue(askModel)!,
             parseResult.GetValue(askCodes), parseResult.GetValue(askYes), parseResult.GetValue(askCheckOnly)),
         Path.Combine(AppContext.BaseDirectory, "lenses"), () => new QuestionRunner(ChatClientFactory.CreateWithoutFallback()),
-        Console.IsInputRedirected ? null : Console.In, Console.Out, Console.Error, cancellationToken);
+        Console.IsInputRedirected ? null : AskTerminal.FromConsole(), Console.Out, Console.Error, cancellationToken);
 });
 
 var root = new RootCommand(

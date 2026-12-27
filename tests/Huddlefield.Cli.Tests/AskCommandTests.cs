@@ -33,7 +33,7 @@ public sealed class AskCommandTests : IAsyncLifetime
         using var input = new Coach(typed ?? [], beforeLine);
         var exit = await AskCommand.RunAsync(
             new AskRequest(question, team, _temp.DatabasePath, model, codes, yes, checkOnly), LensesRoot, () => new QuestionRunner(claude),
-            terminal ? input : null, output, error, Token);
+            terminal ? new AskTerminal(input, input.DiscardTyped) : null, output, error, Token);
         return (exit, output.ToString(), error.ToString(), claude);
     }
 
@@ -118,11 +118,12 @@ public sealed class AskCommandTests : IAsyncLifetime
     [Fact]
     public async Task ANameAddedWhileWaitingForEnter_IsCodedBeforeAnythingIsSent()
     {
-        var (_, _, _, claude) = await AskAsync(
+        var (_, _, error, claude) = await AskAsync(
             "How was Priya Nair?", ["", "", ""], ["Fine."],
             beforeLine: line => line == 0 ? ConsentedStore.AddAsync(_temp.DatabasePath, Team, "Priya Nair", Token) : Task.CompletedTask);
 
         Assert.Equal(["How was P3?"], claude.Questions);
+        Assert.Contains("please look again", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -142,6 +143,18 @@ public sealed class AskCommandTests : IAsyncLifetime
 
         Assert.Empty(claude.Questions);
         Assert.Contains("The names could not be read, so nothing was sent.", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhatWasTypedTooEarly_IsDroppedBeforeEachConfirmation_ButNotBeforeAFollowUp()
+    {
+        using var coach = new Coach(["", "And Sam?", "", ""], null);
+        var claude = new Claude(["P1 led.", "P2 followed."]);
+        await AskCommand.RunAsync(
+            new AskRequest("How was Dana?", Team, _temp.DatabasePath, "sonnet", false, false, false), LensesRoot, () => new QuestionRunner(claude),
+            new AskTerminal(coach, coach.DiscardTyped), TextWriter.Null, TextWriter.Null, Token);
+
+        Assert.Equal([0, 2], coach.Discards);
     }
 
     [Fact]
@@ -214,10 +227,10 @@ public sealed class AskCommandTests : IAsyncLifetime
     public async Task AMissingKey_IsSaidBeforeTheCoachIsAsked()
     {
         using var error = new StringWriter();
-        using var input = new StringReader("\n");
+        using var input = new Coach([""], null);
         var exit = await AskCommand.RunAsync(
             new AskRequest("Q?", Team, _temp.DatabasePath, "sonnet", false, false, false), LensesRoot,
-            () => throw new InvalidOperationException("No API key: set it."), input, TextWriter.Null, error, Token);
+            () => throw new InvalidOperationException("No API key: set it."), new AskTerminal(input, input.DiscardTyped), TextWriter.Null, error, Token);
 
         Assert.Equal(2, exit);
         Assert.Equal("No API key: set it.", error.ToString().Trim());
@@ -248,6 +261,11 @@ public sealed class AskCommandTests : IAsyncLifetime
     private sealed class Coach(string[] lines, Func<int, Task>? beforeLine) : TextReader
     {
         private int _next;
+
+        /// <summary>The line being waited for each time what was typed too early was dropped.</summary>
+        public List<int> Discards { get; } = [];
+
+        public void DiscardTyped() => Discards.Add(_next);
 
         public override string? ReadLine()
         {
@@ -292,7 +310,9 @@ public sealed class AskCommandTests : IAsyncLifetime
             else
             {
                 Tools = [.. tools.Select(t => t.Name).Order(StringComparer.Ordinal)];
-                Questions.Add(all[^1].Text);
+                var question = all[^1].Text;
+                Assert.StartsWith("Today is ", question, StringComparison.Ordinal);
+                Questions.Add(question[(question.IndexOf("\n\n", StringComparison.Ordinal) + 2)..]);
                 reply = new FunctionCallContent("c1", "list_sessions", new Dictionary<string, object?>());
                 if (_answers.Peek() == Declines)
                 {

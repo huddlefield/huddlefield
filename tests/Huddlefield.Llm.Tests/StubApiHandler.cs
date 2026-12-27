@@ -18,6 +18,8 @@ internal sealed class StubApiHandler(string replyModel = "claude-sonnet-5-5", pa
 
     public int Requests { get; private set; }
 
+    public Uri? Address => _request?.RequestUri;
+
     public string Body { get; private set; } = "";
 
     public string Header(string name) =>

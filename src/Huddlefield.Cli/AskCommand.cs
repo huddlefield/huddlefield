@@ -42,9 +42,9 @@ public sealed class AskCommand
 
     /// <param name="lensesRoot">The shipped <c>lenses/</c> folder.</param>
     /// <param name="createRunner">Creates the client for Claude; called only when a question will be asked.</param>
-    /// <param name="input">Where the coach types, or null when there is no terminal.</param>
+    /// <param name="terminal">Where the coach types, or null when there is no terminal.</param>
     public static async Task<int> RunAsync(
-        AskRequest request, string lensesRoot, Func<QuestionRunner> createRunner, TextReader? input, TextWriter output, TextWriter error,
+        AskRequest request, string lensesRoot, Func<QuestionRunner> createRunner, AskTerminal? terminal, TextWriter output, TextWriter error,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -53,7 +53,7 @@ public sealed class AskCommand
         ArgumentNullException.ThrowIfNull(error);
         try
         {
-            return await StartAsync(request, lensesRoot, createRunner, input, output, error, cancellationToken).ConfigureAwait(false);
+            return await StartAsync(request, lensesRoot, createRunner, terminal, output, error, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -63,10 +63,10 @@ public sealed class AskCommand
     }
 
     private static async Task<int> StartAsync(
-        AskRequest request, string lensesRoot, Func<QuestionRunner> createRunner, TextReader? input, TextWriter output, TextWriter error,
+        AskRequest request, string lensesRoot, Func<QuestionRunner> createRunner, AskTerminal? terminal, TextWriter output, TextWriter error,
         CancellationToken cancellationToken)
     {
-        if (!request.CheckOnly && Problem(request, input) is { } problem)
+        if (!request.CheckOnly && Problem(request, terminal) is { } problem)
         {
             await error.WriteLineAsync(problem).ConfigureAwait(false);
             return 2;
@@ -109,14 +109,14 @@ public sealed class AskCommand
             var ask = new AskCommand(request, databasePath, model, runner, session.Tools, output, error);
             return request.Yes
                 ? await ask.OnceAsync(cancellationToken).ConfigureAwait(false)
-                : await ask.TalkAsync(input!, cancellationToken).ConfigureAwait(false);
+                : await ask.TalkAsync(terminal!, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private static string? Problem(AskRequest request, TextReader? input) =>
+    private static string? Problem(AskRequest request, AskTerminal? terminal) =>
         string.IsNullOrWhiteSpace(request.Question)
             ? "Give a question, such as: huddlefield ask \"Who spoke the most?\" --team <team>"
-        : input is null && !request.Yes
+        : terminal is null && !request.Yes
             ? "There is no terminal to ask before sending. Add --yes to send the question without asking."
         : null;
 
@@ -145,13 +145,13 @@ public sealed class AskCommand
     }
 
     /// <summary>Asks before every send, then takes follow-ups until an empty line.</summary>
-    private async Task<int> TalkAsync(TextReader input, CancellationToken cancellationToken)
+    private async Task<int> TalkAsync(AskTerminal terminal, CancellationToken cancellationToken)
     {
         var code = 0;
         var typed = _request.Question;
         while (!string.IsNullOrEmpty(typed))
         {
-            if (await ApprovedAsync(typed, input, cancellationToken).ConfigureAwait(false) is { } question)
+            if (await ApprovedAsync(typed, terminal, cancellationToken).ConfigureAwait(false) is { } question)
             {
                 (code, var keyRejected) = await AskAsync(question, cancellationToken).ConfigureAwait(false);
                 if (keyRejected)
@@ -161,14 +161,14 @@ public sealed class AskCommand
             }
 
             var kind = _history.Count > 0 ? "a follow-up" : "a question";
-            typed = await ReadLineAsync(input, $"\nAsk {kind}, or press Enter to finish: ", cancellationToken).ConfigureAwait(false);
+            typed = await ReadLineAsync(terminal, $"\nAsk {kind}, or press Enter to finish: ", cancellationToken).ConfigureAwait(false);
         }
 
         return code;
     }
 
     /// <summary>The coded question once the coach has seen it and pressed Enter; null if it isn't to be sent.</summary>
-    private async Task<string?> ApprovedAsync(string typed, TextReader input, CancellationToken cancellationToken)
+    private async Task<string?> ApprovedAsync(string typed, AskTerminal terminal, CancellationToken cancellationToken)
     {
         await RefreshAsync(cancellationToken).ConfigureAwait(false);
         while (true)
@@ -185,7 +185,10 @@ public sealed class AskCommand
                 var count => $" (with the last {count} coded questions and answers)",
             };
             await SayAsync($"Will send{earlier}: {question}").ConfigureAwait(false);
-            var reply = await ReadLineAsync(input, "Press Enter to send it (paid), or type n to cancel: ", cancellationToken).ConfigureAwait(false);
+
+            // Only an Enter pressed after the coded question is on screen counts; an earlier one (or a paste) is dropped.
+            terminal.DiscardTyped();
+            var reply = await ReadLineAsync(terminal, "Press Enter to send it (paid), or type n to cancel: ", cancellationToken).ConfigureAwait(false);
             if (reply is null || !(reply.Length == 0 || reply.Equals("y", StringComparison.OrdinalIgnoreCase) || reply.Equals("yes", StringComparison.OrdinalIgnoreCase)))
             {
                 await SayAsync("Not sent.").ConfigureAwait(false);
@@ -197,6 +200,8 @@ public sealed class AskCommand
             {
                 return question;
             }
+
+            await SayAsync("Someone's name, code or consent changed while this waited, so please look again.").ConfigureAwait(false);
         }
     }
 
@@ -263,7 +268,8 @@ public sealed class AskCommand
 
     private async Task<(int Code, bool KeyRejected)> AskAsync(string question, CancellationToken cancellationToken)
     {
-        var answer = await _runner.AskAsync(_history.Prompt(question), _tools, _model, cancellationToken).ConfigureAwait(false);
+        var answer = await _runner.AskAsync(
+            _history.Prompt(question), DateOnly.FromDateTime(DateTime.Now), _tools, _model, cancellationToken).ConfigureAwait(false);
         if (answer.CostUsd > 0)
         {
             _totalCost += answer.CostUsd;
@@ -272,6 +278,8 @@ public sealed class AskCommand
             await SayAsync($"Cost: about {Dollars(answer.CostUsd)}{total}").ConfigureAwait(false);
         }
 
+        // After the cost, so what a stopped question took is still shown.
+        cancellationToken.ThrowIfCancellationRequested();
         if (answer.Text is not { } text)
         {
             await SayAsync(answer.Problem!).ConfigureAwait(false);
@@ -302,11 +310,11 @@ public sealed class AskCommand
 
     // A trimmed line, or null at the end of input. The prompt goes to stderr: stdout is the answer. The console can't
     // cancel a read, so it waits on another thread and Ctrl+C ends the command at once.
-    private async Task<string?> ReadLineAsync(TextReader input, string prompt, CancellationToken cancellationToken)
+    private async Task<string?> ReadLineAsync(AskTerminal terminal, string prompt, CancellationToken cancellationToken)
     {
         await _error.WriteAsync(prompt).ConfigureAwait(false);
         await _error.FlushAsync(cancellationToken).ConfigureAwait(false);
-        var line = await Task.Run(input.ReadLine, CancellationToken.None).WaitAsync(cancellationToken).ConfigureAwait(false);
+        var line = await Task.Run(terminal.Input.ReadLine, CancellationToken.None).WaitAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return line?.Trim();
     }

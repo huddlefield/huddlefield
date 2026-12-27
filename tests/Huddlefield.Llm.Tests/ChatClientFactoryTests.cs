@@ -48,6 +48,44 @@ public class ChatClientFactoryTests
         Assert.Equal("ephemeral", body.GetProperty("system")[0].GetProperty("cache_control").GetProperty("type").GetString());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheShellCannotRedirectARequestOrAddALogin(bool withFallback)
+    {
+        // Other tests in this process are unaffected: the factory passes all three explicitly.
+        var variables = new Dictionary<string, string>
+        {
+            ["ANTHROPIC_BASE_URL"] = "https://elsewhere.example",
+            ["ANTHROPIC_AUTH_TOKEN"] = "other-token",
+            ["ANTHROPIC_API_KEY"] = "other-key",
+        };
+        var before = variables.Keys.ToDictionary(k => k, Environment.GetEnvironmentVariable);
+        try
+        {
+            foreach (var (name, value) in variables)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+
+            using var handler = new StubApiHandler();
+            using var client = withFallback ? ChatClientFactory.Create("sk-test-key", handler) : ChatClientFactory.CreateWithoutFallback("sk-test-key", handler);
+            await client.GetResponseAsync(
+                [new ChatMessage(ChatRole.User, "hi")], new ChatOptions { ModelId = "claude-haiku-5-5", MaxOutputTokens = 10 }, TestContext.Current.CancellationToken);
+
+            Assert.Equal("api.anthropic.com", handler.Address!.Host);
+            Assert.Equal("sk-test-key", handler.Header("x-api-key"));
+            Assert.Equal("", handler.Header("Authorization"));
+        }
+        finally
+        {
+            foreach (var (name, value) in before)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+    }
+
     [Fact]
     public async Task Request_UsesTheDefaultMaxTokensWhenMissing()
     {

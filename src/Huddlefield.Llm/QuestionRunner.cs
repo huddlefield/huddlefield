@@ -29,14 +29,20 @@ public sealed class QuestionRunner(IChatClient chatClient)
     // and results. Generous, since it is only used for the most a call could cost.
     private const int OverheadTokens = 1000;
 
+    // What one round of lookups usually stays under; only used to see whether another round still fits the cap.
+    private const int LookupTokens = 10_000;
+
     internal const string OtherToolMessage = "Only the Huddlefield session tools are available to this assistant.";
 
     internal const string BadArgumentsMessage = "The tool's arguments were not valid JSON.";
 
     /// <param name="question">The coded question, with the earlier coded exchanges when it is a follow-up.</param>
+    /// <param name="today">The coach's date, for questions such as "how was last month?".</param>
     /// <param name="tools">The only tools the researcher may call.</param>
+    /// <returns>The answer, or why there is none; also when <paramref name="cancellationToken"/> stops it, so that what it
+    /// cost isn't lost.</returns>
     public async Task<QuestionAnswer> AskAsync(
-        string question, IReadOnlyList<AIFunction> tools, ModelEntry model, CancellationToken cancellationToken)
+        string question, DateOnly today, IReadOnlyList<AIFunction> tools, ModelEntry model, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(question);
         ArgumentNullException.ThrowIfNull(tools);
@@ -47,36 +53,52 @@ public sealed class QuestionRunner(IChatClient chatClient)
         }
 
         var spending = new Spending(model.Name);
+        var input = QuestionPrompts.WithDate(question, today);
         try
         {
-            var summary = await ResearchAsync(question, tools, model, spending, cancellationToken).ConfigureAwait(false);
-            var writer = new Exchange(QuestionPrompts.Writer, QuestionPrompts.ForWriter(question, summary), []);
-            var draft = await CallAsync(writer, model, mayUseTools: false, spending, cancellationToken).ConfigureAwait(false);
+            var (summary, summaryTokens) = await ResearchAsync(input, tools, model, spending, cancellationToken).ConfigureAwait(false);
+            var writer = new Exchange(QuestionPrompts.Writer, QuestionPrompts.ForWriter(input, summary), [], WriterInputTokens(input, summaryTokens));
+            var draft = await CallAsync(writer, model, mayUseTools: false, reserve: 0m, spending, cancellationToken).ConfigureAwait(false);
             return new QuestionAnswer(TextOf(draft), null, spending.Total);
         }
         catch (StoppedException stopped)
         {
             return new QuestionAnswer(null, stopped.Message, spending.Total, stopped.KeyRejected);
         }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            // Not only OperationCanceledException: stopping can also show up as a broken connection.
+            return new QuestionAnswer(null, "Stopped.", spending.Total);
+        }
     }
 
-    private async Task<string> ResearchAsync(
-        string question, IReadOnlyList<AIFunction> tools, ModelEntry model, Spending spending, CancellationToken cancellationToken)
+    private async Task<(string Summary, long Tokens)> ResearchAsync(
+        string input, IReadOnlyList<AIFunction> tools, ModelEntry model, Spending spending, CancellationToken cancellationToken)
     {
-        var exchange = new Exchange(QuestionPrompts.Researcher, question, tools);
+        // Kept back throughout, so paid research is never left without an answer.
+        var writer = spending.Most(WriterInputTokens(input, MaxOutputTokens));
+        var exchange = new Exchange(QuestionPrompts.Researcher, input, tools, OverheadTokens + MostTokens(QuestionPrompts.Researcher) + MostTokens(input)
+            + tools.Sum(t => MostTokens(t.Name) + MostTokens(t.Description) + MostTokens(t.JsonSchema.GetRawText())));
         for (var round = 1; ; round++)
         {
-            var last = round == MaxRounds;
-            var response = await CallAsync(exchange, model, mayUseTools: !last, spending, cancellationToken).ConfigureAwait(false);
+            // After lookups there must be room for one more call, which reads them.
+            var next = spending.Most(exchange.MostInputTokens + MaxOutputTokens + LookupTokens);
+            var last = round == MaxRounds || spending.Total + spending.Most(exchange.MostInputTokens) + next + writer > MaxCostUsd;
+            if (last)
+            {
+                exchange.AddNote(QuestionPrompts.NoMoreLookups);
+            }
+
+            var response = await CallAsync(exchange, model, mayUseTools: !last, writer, spending, cancellationToken).ConfigureAwait(false);
             var calls = response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().ToList();
             if (calls.Count == 0)
             {
-                return TextOf(response);
+                return (TextOf(response), StructuredCall.UsageOf(response.Usage)?.OutputTokens ?? MaxOutputTokens);
             }
 
             if (last)
             {
-                throw new StoppedException($"The question needed more than {MaxRounds} rounds of lookups. Ask something narrower.");
+                throw new StoppedException("The question needed more lookups than one question may make. Ask something narrower.");
             }
 
             var results = new List<(FunctionCallContent Call, string Text)>();
@@ -85,9 +107,16 @@ public sealed class QuestionRunner(IChatClient chatClient)
                 results.Add((call, await LookUpAsync(call, tools, cancellationToken).ConfigureAwait(false)));
             }
 
-            exchange.Add(response, results, round == MaxRounds - 1 ? QuestionPrompts.NoMoreLookups : null);
+            exchange.Add(response, results);
         }
     }
+
+    // The summary was the researcher's output, so its size in tokens is known.
+    private static long WriterInputTokens(string input, long summaryTokens) =>
+        OverheadTokens + MostTokens(QuestionPrompts.Writer) + MostTokens(input) + summaryTokens;
+
+    // A token is never less than one byte, so this can't be too low (it is usually about four times too high).
+    private static long MostTokens(string text) => Encoding.UTF8.GetByteCount(text);
 
     // The allowlist in code: only a tool the caller passed runs, whatever the model asks for (exact, case-sensitive).
     private static async Task<string> LookUpAsync(FunctionCallContent call, IReadOnlyList<AIFunction> tools, CancellationToken cancellationToken)
@@ -115,10 +144,10 @@ public sealed class QuestionRunner(IChatClient chatClient)
     }
 
     private async Task<ChatResponse> CallAsync(
-        Exchange exchange, ModelEntry model, bool mayUseTools, Spending spending, CancellationToken cancellationToken)
+        Exchange exchange, ModelEntry model, bool mayUseTools, decimal reserve, Spending spending, CancellationToken cancellationToken)
     {
         var most = spending.Most(exchange.MostInputTokens);
-        if (spending.Total + most > MaxCostUsd)
+        if (spending.Total + most + reserve > MaxCostUsd)
         {
             throw new StoppedException(FormattableString.Invariant(
                 $"Stopped before the next call: it could have taken this question past ${MaxCostUsd:0.00}. Ask something narrower."));
@@ -169,12 +198,11 @@ public sealed class QuestionRunner(IChatClient chatClient)
     {
         private FunctionResultContent? _cached;
 
-        public Exchange(string systemPrompt, string input, IReadOnlyList<AIFunction> tools)
+        public Exchange(string systemPrompt, string input, IReadOnlyList<AIFunction> tools, long mostInputTokens)
         {
             Tools = tools;
             Messages = [new(ChatRole.System, [StructuredCall.CachedText(systemPrompt)]), new(ChatRole.User, input)];
-            MostInputTokens = OverheadTokens + MostTokens(systemPrompt) + MostTokens(input)
-                + tools.Sum(t => MostTokens(t.Name) + MostTokens(t.Description) + MostTokens(t.JsonSchema.GetRawText()));
+            MostInputTokens = mostInputTokens;
         }
 
         public IReadOnlyList<AIFunction> Tools { get; }
@@ -187,7 +215,7 @@ public sealed class QuestionRunner(IChatClient chatClient)
         public void Used(LensUsage? usage) =>
             MostInputTokens = usage is null ? MostInputTokens + MaxOutputTokens : usage.InputTokens + usage.OutputTokens;
 
-        public void Add(ChatResponse response, List<(FunctionCallContent Call, string Text)> results, string? note)
+        public void Add(ChatResponse response, List<(FunctionCallContent Call, string Text)> results)
         {
             Messages.AddRange(response.Messages);
             var contents = results.Select(r => new FunctionResultContent(r.Call.CallId, r.Text)).ToList();
@@ -196,16 +224,14 @@ public sealed class QuestionRunner(IChatClient chatClient)
             _cached?.WithCacheControl((CacheControlEphemeral?)null);
             _cached = contents[^1].WithCacheControl(new CacheControlEphemeral());
             Messages.Add(new ChatMessage(ChatRole.Tool, [.. contents]));
-            if (note is not null)
-            {
-                Messages.Add(new ChatMessage(ChatRole.User, note));
-            }
-
-            MostInputTokens += OverheadTokens + MostTokens(note ?? "") + results.Sum(r => MostTokens(r.Text));
+            MostInputTokens += OverheadTokens + results.Sum(r => MostTokens(r.Text));
         }
 
-        // A token is never less than one byte, so this can't be too low (it is usually about four times too high).
-        private static long MostTokens(string text) => Encoding.UTF8.GetByteCount(text);
+        public void AddNote(string note)
+        {
+            Messages.Add(new ChatMessage(ChatRole.User, note));
+            MostInputTokens += MostTokens(note);
+        }
     }
 
     private sealed class Spending(string modelName)
