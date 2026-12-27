@@ -13,10 +13,13 @@ ship ourselves (ADR 0016).
 **Decision:** `huddlefield ask "question" --team <team>` answers open questions in .NET. The CLI runs the unchanged MCP
 server in process, on the read-only store, and connects to it as a client; it refuses to start unless the server offers
 exactly the four expected tools. Code, not a model, fixes the order: a researcher that may call only those tools (at most
-12 rounds), then a writer with no tools that sees the question and the researcher's summary. The loop lives in
+12 rounds), then a writer with no tools that sees the question (with a follow-up's earlier coded exchanges) and the researcher's
+summary. The loop lives in
 `Huddlefield.Llm` behind `IChatClient` and gets its tools from the CLI, so `Llm` still knows nothing of MCP or the store,
 and `Mcp` nothing of `Llm`. Before each model call the app adds the most that call could cost to what the question has
-cost so far, and stops if that passes $1.00; a model without a known price is refused. `Huddlefield.Privacy` turns names
+cost so far, and stops if that passes $1.00; a model without a known price is refused. A call Claude
+declines stays declined: a fallback model bills at its own price and hides the declined attempt's tokens, so the cap could
+count neither. `Huddlefield.Privacy` turns names
 into pseudonyms before anything is sent and back on the coach's screen (`QuestionNames`). The coach's confirmation, the
 in-memory follow-ups and their clearing when a name, code or consent changes work as ADR 0013 says. The Python assistant
 stays in the repo, with its tests, and gets only safety and correctness fixes. Whether releases keep shipping it is

@@ -5,7 +5,7 @@ namespace Huddlefield.Llm.Tests;
 
 /// <summary>
 /// Stands in for the Claude API under the real SDK client, offline: each request takes the next queued step (an error
-/// status, an exception to throw, or a text answer), then a valid "{}" answer. Tests reach the SDK's retries and
+/// status, an exception to throw, a text answer, or a JsonElement: the answer's content blocks, ending in a tool call), then a valid "{}" answer. Tests reach the SDK's retries and
 /// errors through it without naming SDK types (only Huddlefield.Llm references the SDK).
 /// </summary>
 internal sealed class StubApiHandler(string replyModel = "claude-sonnet-5-5", params object[] steps) : HttpMessageHandler
@@ -40,10 +40,13 @@ internal sealed class StubApiHandler(string replyModel = "claude-sonnet-5-5", pa
                 response.Headers.Add("retry-after-ms", "0");
                 return response;
             default:
-                var text = System.Text.Json.JsonSerializer.Serialize((string)step);
+                var content = step is System.Text.Json.JsonElement blocks
+                    ? blocks.GetRawText()
+                    : $$$"""[{"type":"text","text":{{{System.Text.Json.JsonSerializer.Serialize((string)step)}}}}]""";
+                var stopReason = step is string ? "end_turn" : "tool_use";
                 var reply = $$$"""
                     {"id":"msg_1","type":"message","role":"assistant","model":"{{{replyModel}}}",
-                     "content":[{"type":"text","text":{{{text}}}}],"stop_reason":"end_turn","stop_sequence":null,
+                     "content":{{{content}}},"stop_reason":"{{{stopReason}}}","stop_sequence":null,
                      "usage":{"input_tokens":10,"output_tokens":5}}
                     """;
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(reply, Encoding.UTF8, "application/json") };

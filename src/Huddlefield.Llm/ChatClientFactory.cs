@@ -27,7 +27,19 @@ public static class ChatClientFactory
 
     public static IChatClient Create() => Create(Environment.GetEnvironmentVariable(ApiKeyVariable));
 
-    internal static IChatClient Create(string? apiKey, HttpMessageHandler? handler = null, int maxRetries = MaxRetries)
+    /// <summary>For <see cref="QuestionRunner"/>: a declined call stays declined. A fallback model bills at its own price
+    /// and the answer's usage leaves out the declined attempt, so the cost cap couldn't count either.</summary>
+    public static IChatClient CreateWithoutFallback() => CreateWithoutFallback(Environment.GetEnvironmentVariable(ApiKeyVariable));
+
+    internal static IChatClient CreateWithoutFallback(string? apiKey, HttpMessageHandler? handler = null, int maxRetries = MaxRetries) =>
+        Client(apiKey, handler, maxRetries).AsIChatClient();
+
+    // The beta client is needed for server-side refusal fallback; see RefusalFallbackChatClient. No default model:
+    // every call names one from lenses/models.json.
+    internal static IChatClient Create(string? apiKey, HttpMessageHandler? handler = null, int maxRetries = MaxRetries) =>
+        new RefusalFallbackChatClient(Client(apiKey, handler, maxRetries).Beta.AsIChatClient());
+
+    private static AnthropicClient Client(string? apiKey, HttpMessageHandler? handler, int maxRetries)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -38,12 +50,8 @@ public static class ChatClientFactory
         // The key is passed explicitly, so the SDK never falls back to ANTHROPIC_API_KEY or a CLI profile.
         // The handler and retry count are test seams: requests are captured offline, and a test of what a failure
         // becomes needn't wait through the SDK's backoff.
-        var client = handler is null
+        return handler is null
             ? new AnthropicClient { ApiKey = apiKey, MaxRetries = maxRetries, Timeout = AttemptTimeout }
             : new AnthropicClient { ApiKey = apiKey, MaxRetries = maxRetries, Timeout = AttemptTimeout, HttpClient = new HttpClient(handler) };
-
-        // The beta client is needed for server-side refusal fallback; see RefusalFallbackChatClient. No default model:
-        // every call names one from lenses/models.json.
-        return new RefusalFallbackChatClient(client.Beta.AsIChatClient());
     }
 }

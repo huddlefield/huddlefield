@@ -81,18 +81,20 @@ flowchart LR
   API["Huddlefield.Api (upload, hosted UI)"] --> CORE
   MCP["Huddlefield.Mcp (tools for Claude apps)"] --> CORE
   PY["Python assistant (Agent SDK)"] -- "MCP only" --> MCP
+  ASK["huddlefield ask (.NET)"] -- "MCP in process" --> MCP
   subgraph CORE["Pipeline: Huddlefield.Core orchestrates"]
     I[Ingest] --> P[Privacy] --> L[Lens engine] --> V[Validation] --> PR[Profile service] --> PB[Playbook engine] --> R[Reports]
   end
   L --> LLM["Huddlefield.Llm: IChatClient, caching, batches, retries"]
   PB --> LLM
+  ASK --> LLM
   LLM --> CL["Claude API or local model"]
   PR --> S[("Store")]
   R --> S
   MCP -. "reads trends" .-> S
 ```
 
-The CLI, API and MCP server all hand work to the same orchestrator. The Python assistant never touches the pipeline directly; it goes through MCP. Two components need Claude: the Lens engine and the Playbook engine. Both go through Huddlefield.Llm, which is the single place where caching, batching, retries and provider switching live.
+The CLI, API and MCP server all hand work to the same orchestrator. The Python assistant never touches the pipeline directly; it goes through MCP. Three components need Claude: the Lens engine, the Playbook engine and `huddlefield ask`. All go through Huddlefield.Llm, which is the single place where caching, batching, retries and provider switching live.
 
 ## Lens modules
 
@@ -431,7 +433,7 @@ Claude-only features (caching, forced tool use, batches) sit behind capability f
 
 ## Agentic assistant and MCP server
 
-The lenses are exposed once, as an MCP server. Both the Python assistant and any external Claude client reuse that server.
+The lenses are exposed once, as an MCP server. `huddlefield ask`, the Python assistant and any external Claude client reuse that server.
 
 **MCP server (`Huddlefield.Mcp`, C#, official MCP C# SDK)**
 
@@ -460,6 +462,24 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
 - **Instructions (sent at initialize; static, M6 Step 5):** the user is the coach; people are pseudonyms or per-result labels, and a name is asked back as a pseudonym the coach looks up with `huddlefield people list`; no text; left-out items are counted, never inferred; behaviour, not personality. Added after the try-out showed models taking the user for a team member.
 - **Prompts:** `debrief(session_id)`: a fixed template (no store read) that walks `get_session_metrics`, `get_findings`, the lens resources and, for a notable change, `compare_sessions`; it repeats the rules (behaviour not personality, pseudonyms only, withheld items as counts, no remedies for a person). An unknown URI, an unknown prompt or a bad argument is a protocol error with a fixed message (ADR 0013, amended in M6 Step 4).
 - **Errors:** tool results with `isError` and `{category, retryable, message}`, never bare exceptions. The categories are `invalid_input`, `not_found`, `consent`, `unavailable` (store missing, locked or older schema) and `internal`. A message never echoes arguments, names or exception text. Tool descriptions say when *not* to use each tool, which keeps tool selection reliable.
+
+**`huddlefield ask` (.NET, ADR 0019)**
+
+- Answers the same open questions as the Python assistant below, without Python. `Huddlefield.Cli` runs the MCP server in
+  process (`SessionTools`, over in-memory pipes) and refuses to start unless it offers exactly the four tools; every call goes
+  through the server's own consent checks.
+- `QuestionRunner` in `Huddlefield.Llm` holds the loop behind `IChatClient` and gets the tools as a list, so Llm knows nothing
+  of MCP or the store. A researcher may call only those tools, at most 12 rounds, the last one without lookups; then a writer
+  with no tools sees the question and the researcher's summary. A tool that wasn't given is never run.
+- Limits: before each call, what the question has cost so far plus the most the call could cost (every new byte as a token
+  written to the cache, and a full 8,000-token answer) must stay within $1.00. Prices are in `ModelPrices`, shared with the evals;
+  a model without one is refused, and a test pins the model ids they were checked for. No refusal fallback here. Not
+  counted: a call that failed or timed out, which the SDK may retry up to three times.
+- Names, confirmation and follow-ups work as in the Python assistant, but people and consent are read straight from the store
+  (`AskPeople`), before the coded question is shown and again after Enter. If anything changed, the earlier exchanges are
+  forgotten and the question is coded and shown again. History is in memory only (`AskHistory`).
+- The answer goes to stdout, everything else to stderr. `--check-only` is free and needs no key. Exit codes: 0 done, 1 the
+  last question failed, 2 a problem to fix first, 130 stopped.
 
 **Session assistant (`assistant/`, Python, Claude Agent SDK)**
 

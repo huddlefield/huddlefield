@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Huddlefield.Core;
+using Huddlefield.Llm;
 
 namespace Huddlefield.Evals;
 
@@ -80,7 +82,7 @@ internal static class Summary
         var all = rows.Select(r => r[field]).OfType<JsonObject>().ToList();
         long Sum(string name) => all.Sum(u => u[name]?.GetValue<long>() ?? 0);
         var (input, output, read, write) = (Sum("input_tokens"), Sum("output_tokens"), Sum("cache_read_input_tokens"), Sum("cache_creation_input_tokens"));
-        var cost = Pricing.Cost(modelName, input, output, read, write);
+        var cost = ModelPrices.Cost(modelName, new LensUsage(input + read + write, read, write, output));
         lines.Add(string.Create(CultureInfo.InvariantCulture,
             $"  {label}: {input} in, {read} cache read, {write} cache write, {output} out; estimated cost {(cost is { } c ? c.ToString("$0.0000", CultureInfo.InvariantCulture) : "unknown")}"));
         var usage = new JsonObject { ["input_tokens"] = input, ["output_tokens"] = output, ["cache_read_input_tokens"] = read, ["cache_creation_input_tokens"] = write };

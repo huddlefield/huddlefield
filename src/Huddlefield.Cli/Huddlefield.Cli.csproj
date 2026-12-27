@@ -30,6 +30,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Huddlefield.Cli.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Lenses ship with the tool (fixtures stay in the repo); the lens option loads them from here. -->
     <None Include="..\..\lenses\**\*" Exclude="..\..\lenses\**\fixtures\**" Link="lenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\synthesis\**\*" Exclude="..\..\synthesis\**\fixtures\**" Link="synthesis\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
