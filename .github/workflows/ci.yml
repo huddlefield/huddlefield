@@ -146,14 +146,14 @@ jobs:
         env:
           DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1'
         run: |
-          $filter = 'FullyQualifiedName~AccentFoldingTests|FullyQualifiedName~AnalyzeWithoutIcuTests|FullyQualifiedName~WithoutIcu_RedactionRefuses'
+          $filter = 'FullyQualifiedName~AccentFoldingTests|FullyQualifiedName~AnalyzeWithoutIcuTests|FullyQualifiedName~WithoutIcu_RedactionRefuses|FullyQualifiedName~WithoutIcu_QuestionNamesRefuse'
           $out = dotnet test -c Release --no-build --filter $filter 2>&1
           $exit = $LASTEXITCODE
           $out
           if ($exit -ne 0) { throw "Tests without ICU failed." }
-          # A renamed test would leave the filter matching nothing: 7 in Core, 1 in Privacy, 1 in Cli must pass.
+          # A renamed test would leave the filter matching nothing: 7 in Core, 2 in Privacy, 1 in Cli must pass.
           $passed = ($out | Select-String 'Passed:\s+(\d+)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Measure-Object -Sum).Sum
-          if ($passed -ne 9) { throw "Expected 9 tests to pass without ICU, got $passed." }
+          if ($passed -ne 10) { throw "Expected 10 tests to pass without ICU, got $passed." }
 
       - name: Format check
         run: dotnet format --verify-no-changes --no-restore

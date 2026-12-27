@@ -201,7 +201,7 @@ KEY_REJECTED = 3
 
 def _name_or_word(words: list[str]) -> str:
     listed = ", ".join(f'"{word}"' for word in words)
-    return f"Left as an ordinary word: {listed}. If you mean the person, start the name with a capital."
+    return f"Left as an ordinary word: {listed}. If you mean the person, use the full name with capitals, or the code."
 
 
 def _exchanges(count: int) -> str:

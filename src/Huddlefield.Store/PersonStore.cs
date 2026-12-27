@@ -130,7 +130,7 @@ public static class PersonStore
     }
 
     /// <summary>
-    /// Merges two people into the one with the older (lower) pseudonym: the other's aliases, consent records and stored
+    /// Merges two people into the one with the older (lower) pseudonym: the other's name, aliases, consent records and stored
     /// results move over (their histories combine, and the newest consent of either counts) and the other is deleted.
     /// Its pseudonym is retired, never reused.
     /// </summary>
@@ -188,6 +188,19 @@ public static class PersonStore
                 "DELETE FROM person WHERE workspace_id = $workspace AND id = $drop", ("$drop", drop.Id.ToString("D")), ("$workspace", workspaceId)))
             {
                 await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            // The name goes with the row above. Keep it as a label, or redaction and the assistant would no longer know it as a
+            // name (rule 2), unless someone still there has it.
+            using (var keepName = SqlCommands.Create(database, transaction,
+                "INSERT INTO person_alias (id, workspace_id, person_id, raw_label, source, created_at) "
+                + "SELECT $id, $workspace, $keep, $name, $source, $createdAt "
+                + "WHERE NOT EXISTS (SELECT 1 FROM person WHERE workspace_id = $workspace AND display_name = $name) "
+                + "AND NOT EXISTS (SELECT 1 FROM person_alias WHERE workspace_id = $workspace AND raw_label = $name)",
+                ("$id", Guid.NewGuid().ToString("D")), ("$workspace", workspaceId), ("$keep", keep.Id.ToString("D")),
+                ("$name", drop.DisplayName), ("$source", AliasSource), ("$createdAt", SqlCommands.Timestamp(DateTimeOffset.UtcNow))))
+            {
+                await keepName.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
