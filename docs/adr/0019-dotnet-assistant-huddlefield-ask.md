@@ -22,6 +22,13 @@ in-memory follow-ups and their clearing when a name, code or consent changes wor
 stays in the repo, with its tests, and gets only safety and correctness fixes. Whether releases keep shipping it is
 decided once both have answered the same questions.
 
+Two rules get a stated exception, for `ask` only. The researcher picks its own lookups and the writer answers in free
+text, so neither is the bounded, schema-checked judgment of rules 1 and 3; as with the Python assistant, what holds
+instead is the tool list, the consent check on every call, the caps, and that nothing it writes is stored. The analysis
+pipeline keeps both rules. And ADR 0013 keeps the API key away from the server's process: here one process holds the key,
+the names and the server. `Mcp` still can't reference `Llm`, reads no key and makes no network call, and its results are
+the same as for any other client.
+
 **Alternatives considered:**
 
 | Option | Gain | Cost |
@@ -33,7 +40,9 @@ decided once both have answered the same questions.
 | The package's beta tool runner | Less code for the loop | Beta; bypasses `IChatClient`; no hook to check the cost before a call |
 
 **Consequences:** Two copies of the name rules (`QuestionNames` and `names.py`) must change together; the same test cases
-run on both. Prices must be kept current, since the cap depends on them. An answer can differ from the Python one, because
+run on both. No rule catches every name: a misspelled one, someone outside the workspace, a name behind a company
+("Acme - Dana Lee"), or a word-name in lower case ("do" for Do) stays as typed, so the coach sees the coded question before
+it goes. Merging two people now keeps the other's name as a label, or neither redaction nor `ask` would know it. Prices must be kept current, since the cap depends on them. An answer can differ from the Python one, because
 no coordinator rewrites the question. The data sent, and to whom, is the same, so the consent form doesn't change.
 
 **Exam link:** Agentic architecture — when the order of the steps is known, fix it in code and leave the model only the

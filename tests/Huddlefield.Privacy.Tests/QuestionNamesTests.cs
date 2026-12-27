@@ -67,6 +67,29 @@ public class QuestionNamesTests
     [InlineData("민수", "문서 요약", "문서 요약")]
     [InlineData("Dana Lee", "Dana가 말했나", "P1가 말했나")]
     [InlineData("かな", "がな かなさん", "がな P1さん")]
+    [InlineData("محمد", "هل تحدث محمد\u064F كثيرا", "هل تحدث P1\u064F كثيرا")]
+    [InlineData("राम", "राम\u0902 बोला", "P1\u0902 बोला")]
+    [InlineData("Dana Lee", "Dana\uFE0F or Dana\u203F talked", "P1 or P1\u203F talked")]
+    [InlineData("\U00010414\U0001042F", "Did \U0001043C\U0001042F talk?", "Did P1 talk?")]
+    [InlineData("Dana Lee@acme (Sales) [x]", "Did Lee talk?", "Did P1 talk?")]
+    [InlineData("Dana Lee", "How did _Dana_ or dana_lee do?", "How did _P1_ or P1_P1 do?")]
+    [InlineData("Adébáyọ\u0300", "How did Adebayo do?", "How did P1 do?")]
+    [InlineData("Adebayo", "How did Adébáyọ\u0300 do?", "How did P1 do?")]
+    [InlineData("Guest (Dana Lee)", "Did Dana Lee or a guest talk?", "Did P1 or a guest talk?")]
+    [InlineData("Room 4 | Dana Lee", "Did Dana talk?", "Did P1 talk?")]
+    [InlineData("Dana's iPhone", "Did Dana interrupt on the iPhone?", "Did P1 interrupt on the iPhone?")]
+    [InlineData("Dana\u2019s iPhone", "Did Dana\u2019s share grow?", "Did P1\u2019s share grow?")]
+    [InlineData("Mette Kjær", "Did Kjaer, Kjær or KJÆR lead?", "Did P1, P1 or P1 lead?")]
+    [InlineData("Jan Strauß", "Did Strauss, STRAUSS or Strauß lead?", "Did P1, P1 or P1 lead?")]
+    [InlineData("Jörg Müller", "Did Joerg Mueller or Jorg Muller lead?", "Did P1 or P1 lead?")]
+    [InlineData("Νίκος", "Did ΝΙΚΟΣ interrupt?", "Did P1 interrupt?")]
+    [InlineData("A", "Did A plan or a break help?", "Did A plan or a break help?")]
+    [InlineData("Guest", "Did a guest interrupt?", "Did a guest interrupt?")]
+    [InlineData("Minh Do", "How do they do in meetings, and did Do talk?", "How do they do in meetings, and did P1 talk?")]
+    [InlineData("Lee In-ho", "Who spoke in May, In-ho?", "Who spoke in May, P1?")]
+    [InlineData("Will Young", "Did will Young talk more?", "Did P1 talk more?")]
+    [InlineData("Will Young", "Will interrupted whom? Did Will?", "P1 interrupted whom? Did P1?")]
+    [InlineData("Will Young", "Will the team agree? Will P2 talk?", "Will the team agree? Will P2 talk?")]
     public void WithCodes_RecognizesThePartsOfARealMeetingName(string name, string typed, string sent) =>
         Assert.Equal(sent, People(name).WithCodes(typed));
 
@@ -92,13 +115,37 @@ public class QuestionNamesTests
         Assert.Contains("Dana Lee (P1), Dana Lee (P2)", error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void WithCodes_LabelThatLooksLikeACode_NeverRedirectsATypedCode()
+    [Theory]
+    [InlineData("P2")]
+    [InlineData("p2")]
+    [InlineData("P2.")]
+    [InlineData("(P2)")]
+    [InlineData("#P2")]
+    [InlineData("P2's")]
+    [InlineData("P2, P3")]
+    public void WithCodes_LabelThatLooksLikeACode_NeverRedirectsATypedCode(string label)
     {
-        var names = new QuestionNames([Person("P1", "Dana", "P2", "p2"), Person("P2", "Sam", "Sam")]);
+        var names = new QuestionNames([Person("P1", "Dana", label), Person("P2", "Sam", "Sam")]);
+        var typed = $"How was P2? About P2. And {label} too";
 
-        Assert.Equal("How was P2?", names.WithCodes("How was P2?"));
+        Assert.Equal(typed, names.WithCodes(typed));
     }
+
+    [Fact]
+    public void WithCodes_LabelWithACodeAndMore_IsStillRecognized() =>
+        Assert.Equal("Did P1 talk?", People("p2@example.com").WithCodes("Did p2@example.com talk?"));
+
+    [Fact]
+    public void CraftedLabel_DoesNotStallTheMatch()
+    {
+        var names = People(string.Concat(Enumerable.Repeat("@a(b)", 400)) + " x", "Dana Lee");
+
+        Assert.Equal("Did P2 talk?", names.WithCodes("Did Dana talk?"));
+    }
+
+    [Fact]
+    public void WithCodes_HalfASurrogatePair_IsReplacedNotRefused() =>
+        Assert.Equal("\uFFFD P1", Team.WithCodes("\uD83D Dana"));
 
     [Fact]
     public void LeftAsWords_ReportsUncapitalizedWordsThatAreAlsoNames()
@@ -109,6 +156,26 @@ public class QuestionNamesTests
         Assert.Equal(typed, names.WithCodes(typed));
         Assert.Equal(["will", "mark", "will young"], names.LeftAsWords(typed));
         Assert.Equal(["will young"], names.LeftAsWords("Did Mark and will young talk?"));
+    }
+
+    [Fact]
+    public void WordThatStartsASentence_IsNotTakenForThePerson_ButReported()
+    {
+        var names = People("Will Young", "Will Park", "Dana Lee", "Minh Do");
+        const string typed = "Will Dana speak more? Do they do it?";
+
+        Assert.Equal("Will P3 speak more? Do they do it?", names.WithCodes(typed));
+        Assert.Equal(["will", "do"], names.LeftAsWords(typed));
+        Assert.Throws<AmbiguousNameException>(() => names.WithCodes("Will spoke most, right?"));
+    }
+
+    [Fact]
+    public void WithCodes_NameWithItsCode_IsThatPerson()
+    {
+        var names = People("Dana Lee", "Dana Lee");
+
+        Assert.Equal("Did P2 or P1 talk?", names.WithCodes("Did Dana Lee (P2) or Dana (P1) talk?"));
+        Assert.Throws<AmbiguousNameException>(() => names.WithCodes("Did Dana Lee (P9) talk?"));
     }
 
     [Fact]

@@ -6,7 +6,7 @@ from huddlefield_assistant.names import (
     AmbiguousNameError,
     NamesError,
     People,
-    fold,
+    fold_with_positions,
     names_left_as_words,
     parse_people,
     read_people,
@@ -87,6 +87,24 @@ def test_names_in_a_question_become_codes(typed, sent):
         ("\ubbfc\uc218", "\ubb38\uc11c \uc694\uc57d", "\ubb38\uc11c \uc694\uc57d"),
         ("Dana Lee", "Dana\uac00 \ub9d0\ud588\ub098", "P1\uac00 \ub9d0\ud588\ub098"),
         ("\u304b\u306a", "\u304c\u306a \u304b\u306a\u3055\u3093", "\u304c\u306a P1\u3055\u3093"),
+        ("Dana Lee", "How did _Dana_ or dana_lee do?", "How did _P1_ or P1_P1 do?"),
+        ("Ad\xe9b\xe1y\u1ecd\u0300", "How did Adebayo do?", "How did P1 do?"),
+        ("Adebayo", "How did Ad\xe9b\xe1y\u1ecd\u0300 do?", "How did P1 do?"),
+        ("Guest (Dana Lee)", "Did Dana Lee or a guest talk?", "Did P1 or a guest talk?"),
+        ("Room 4 | Dana Lee", "Did Dana talk?", "Did P1 talk?"),
+        ("Dana's iPhone", "Did Dana interrupt on the iPhone?", "Did P1 interrupt on the iPhone?"),
+        ("Dana\u2019s iPhone", "Did Dana\u2019s share grow?", "Did P1\u2019s share grow?"),
+        ("Mette Kj\xe6r", "Did Kjaer, Kj\xe6r or KJ\xc6R lead?", "Did P1, P1 or P1 lead?"),
+        ("Jan Strau\xdf", "Did Strauss, STRAUSS or Strau\xdf lead?", "Did P1, P1 or P1 lead?"),
+        ("J\xf6rg M\xfcller", "Did Joerg Mueller or Jorg Muller lead?", "Did P1 or P1 lead?"),
+        ("\u039d\u03af\u03ba\u03bf\u03c2", "Did \u039d\u0399\u039a\u039f\u03a3 interrupt?", "Did P1 interrupt?"),
+        ("A", "Did A plan or a break help?", "Did A plan or a break help?"),
+        ("Guest", "Did a guest interrupt?", "Did a guest interrupt?"),
+        ("Minh Do", "How do they do in meetings, and did Do talk?", "How do they do in meetings, and did P1 talk?"),
+        ("Lee In-ho", "Who spoke in May, In-ho?", "Who spoke in May, P1?"),
+        ("Will Young", "Did will Young talk more?", "Did P1 talk more?"),
+        ("Will Young", "Will interrupted whom? Did Will?", "P1 interrupted whom? Did P1?"),
+        ("Will Young", "Will the team agree? Will P2 talk?", "Will the team agree? Will P2 talk?"),
     ],
 )
 def test_the_parts_of_a_real_meeting_name_are_recognized(name, typed, sent):
@@ -121,14 +139,39 @@ def test_the_full_name_settles_a_shared_first_name():
     assert with_codes("Dana Lee and Dana Park", people("Dana Lee", "Dana Park")) == "P1 and P2"
 
 
-def test_a_label_that_looks_like_a_code_never_redirects_a_typed_code():
-    text = 'P1  Dana  labels: "P2", "p2"\nP2  Sam  labels: "Sam"\n'
-    assert with_codes("How was P2?", People(*parse_people(text), "s")) == "How was P2?"
+@pytest.mark.parametrize("label", ["P2", "p2", "P2.", "(P2)", "#P2", "P2's", "P2, P3"])
+def test_a_label_that_looks_like_a_code_never_redirects_a_typed_code(label):
+    text = f'P1  Dana  labels: "{label}"\nP2  Sam  labels: "Sam"\n'
+    typed = f"How was P2? About P2. And {label} too"
+    assert with_codes(typed, People(*parse_people(text), "s")) == typed
 
 
-def test_folding_keeps_every_position():
-    text = "Zoë İpek ß Łuk ﬁ Å\u0301"
-    assert len(fold(text)) == len(text)
+def test_a_label_with_a_code_and_more_is_still_recognized():
+    assert with_codes("Did p2@example.com talk?", people("p2@example.com")) == "Did P1 talk?"
+
+
+def test_a_crafted_label_does_not_stall_the_match():
+    assert with_codes("Did Dana talk?", people("@a(b)" * 40 + " x", "Dana Lee")) == "Did P2 talk?"
+
+
+def test_folding_knows_where_every_character_stood():
+    assert fold_with_positions("Z\u1ecd\u0300 \ufb01!") == ("zo \ufb01!", [0, 1, 3, 4, 5, 6])
+
+
+def test_a_word_that_starts_a_sentence_is_not_the_person_but_is_reported():
+    team = people("Will Young", "Will Park", "Dana Lee", "Minh Do")
+    typed = "Will Dana speak more? Do they do it?"
+    assert with_codes(typed, team) == "Will P3 speak more? Do they do it?"
+    assert names_left_as_words(typed, team) == ["will", "do"]
+    with pytest.raises(AmbiguousNameError):
+        with_codes("Will spoke most, right?", team)
+
+
+def test_a_name_with_its_code_is_that_person():
+    two = people("Dana Lee", "Dana Lee")
+    assert with_codes("Did Dana Lee (P2) or Dana (P1) talk?", two) == "Did P2 or P1 talk?"
+    with pytest.raises(AmbiguousNameError):
+        with_codes("Did Dana Lee (P9) talk?", two)
 
 
 ONE = ("--people", 'P1__Dana__labels:_"Dana"/')

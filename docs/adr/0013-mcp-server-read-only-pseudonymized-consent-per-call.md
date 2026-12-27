@@ -211,6 +211,7 @@ name was replaced (a misspelled name would go out unseen).
 
 **Amended (2026-12-27, M8):** ADR 0019 adds a second assistant, `huddlefield ask`, in .NET. It is one more client of this
 server, run in process over the same tools, so what a model can receive doesn't change: the coded question, the earlier
-coded exchanges and these tools' results. The rules of the two 2026-12-25 amendments apply to it too, with two
+coded exchanges and these tools' results. The rules of the two 2026-12-25 amendments apply to it too, with three
 differences: names and consent are read from the store instead of from `people list` and `consent list`, and the tool
-boundary is the list of tools each call is given plus a check in the loop, instead of the Agent SDK's hook.
+boundary is the list of tools each call is given plus a check in the loop, instead of the Agent SDK's hook; and the server shares its process with
+the API key and the names (ADR 0019 says why that is accepted).
