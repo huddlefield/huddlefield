@@ -3,9 +3,9 @@ name: Release
 # M7 Step 4 (ADR 0014): a v* tag on main becomes a GitHub release with the packed huddlefield dotnet tool, once the free
 # gate-check confirms the paid eval gate passed on the tagged prompt files (.githooks/pre-push checks the same, but
 # --no-verify skips the hook, not this). No publish to a package registry yet: the packages are release assets.
-# M8 Step 3 (ADR 0016): the release also holds six self-contained downloads, the assistant's wheel and sdist, and
-# SHA256SUMS. workflow_dispatch is a dry run: nothing is released; the build job stops at gate-check until a record
-# exists, and the downloads job runs anyway so its archives (kept 7 days) can be tried on each OS.
+# M8 Step 3 (ADR 0016): the release also holds six self-contained downloads and SHA256SUMS, but not the Python assistant
+# (ADR 0019: `huddlefield ask` replaces it). workflow_dispatch is a dry run: nothing is released; the build job stops at
+# gate-check until a record exists, and the downloads job runs anyway so its archives (kept 7 days) can be tried on each OS.
 on:
   push:
     tags: ['v*']
@@ -89,20 +89,6 @@ jobs:
 
       - name: Pack and check the tool
         run: pwsh -NoProfile -File scripts/test-tool-package.ps1 -Version $env:VERSION -Out "$env:RUNNER_TEMP/dist" -NoBuild
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      # The wheel and sdist carry the tag's version (a dry run keeps the committed dev version), the models file and
-      # the notices, never the Agent SDK's Claude Code binary; the wheel is installed and run outside the repo.
-      # build's pin matches assistant/pyproject.toml.
-      - name: Build and check the assistant package
-        run: |
-          python -m pip install build==1.6.1
-          $versionArg = $env:IS_TAG -eq 'true' ? @('--version', $env:VERSION) : @()
-          python assistant/scripts/build_dist.py --out "$env:RUNNER_TEMP/dist" --smoke @versionArg
-          if ($LASTEXITCODE -ne 0) { throw "build_dist.py exited with $LASTEXITCODE." }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: env.IS_TAG == 'true'
@@ -197,7 +183,7 @@ jobs:
         run: |
           set -euo pipefail
           v="${TAG#v}"
-          assets=("Huddlefield.$v.nupkg" "huddlefield_assistant-$v-py3-none-any.whl" "huddlefield_assistant-$v.tar.gz"
+          assets=("Huddlefield.$v.nupkg"
             "huddlefield-$v-win-x64.zip" "huddlefield-$v-win-arm64.zip" "huddlefield-$v-linux-x64.tar.gz"
             "huddlefield-$v-linux-arm64.tar.gz" "huddlefield-$v-osx-arm64.tar.gz" "huddlefield-$v-osx-x64.tar.gz")
           for f in notes.md "${assets[@]}"; do

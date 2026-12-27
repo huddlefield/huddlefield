@@ -289,6 +289,6 @@ ask.SetAction((parseResult, cancellationToken) =>
 
 var root = new RootCommand(
     "Huddlefield: conversation analysis for coaches. " + MarkdownReport.IntendedUse
-    + " Lenses and suggestions use Claude, by Anthropic; Huddlefield is not affiliated with or endorsed by Anthropic.") { analyze, workspace, people, consent, trend, ask, mcp };
+    + " Lenses, suggestions and questions (ask) use Claude, by Anthropic; Huddlefield is not affiliated with or endorsed by Anthropic.") { analyze, workspace, people, consent, trend, ask, mcp };
 root.Options.Add(databaseOption);
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

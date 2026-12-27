@@ -92,6 +92,9 @@ The session's numbers are stored in the workspace. Running the same file again r
   [coach guide](coach-guide.md#lenses).
 - **Trends** appear once a person has two or more stored sessions. Try it with `samples/team-sync-week2.vtt`.
   Its new speaker, Kai Moreno, needs `people new` and consent first. `analyze` stops and lists the commands to run.
+- **Questions**: `huddlefield ask "Who spoke the most?" --team demo --db $db` asks Claude about the stored meetings (**paid**, with
+  the same API key). It shows what will be sent and waits for Enter. See the
+  [coach guide](coach-guide.md#ask-a-question-about-your-meetings).
 - **A long meeting**: `samples/team-planning-long.vtt` is a synthetic 25-minute planning meeting of the same team
   (323 utterances). Kai Moreno speaks in it too, so set Kai up as for week 2 first. It is free without `--lens`.
   With a lens it is sent in three parts: three paid calls per lens instead of one, plus one summary call with two or

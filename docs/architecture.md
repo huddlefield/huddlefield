@@ -519,7 +519,8 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
 - Follow-ups (M8): each is a new run with its own caps that carries the earlier coded exchanges, held in memory only.
   They are cleared when `people list` or `consent list` changes or can't be read, checked before the coded question is
   shown and again before it is sent. The SDK's CLI saves no transcript of a run.
-- Ships as a separate optional package (`pip install huddlefield-assistant`). The core product never depends on it.
+- Not in releases (ADR 0019): `huddlefield ask` replaces it there. It stays in the repo with its tests, for safety and
+  correctness fixes only. The core product never depends on it.
 
 ## Repo layout and tooling
 
@@ -580,7 +581,6 @@ Four ways in, from a single coach's laptop to an organization's tenant. All of t
 | MCP server | `huddlefield mcp` (stdio), added to Claude Desktop or Claude Code config | Coach already using Claude | Local disk | Free |
 | Self-host | `docker compose up` or `deploy/` Bicep to their own Azure | Consultancies, privacy-strict orgs | Their infrastructure | Free; paid support |
 | Hosted (Huddlefield Cloud) | Sign up; upload or connect Teams | Coaching firms, teams | Azure (Canada Central default), per-tenant | Paid |
-| Assistant add-on | `pip install huddlefield-assistant` | Power users | Wherever the MCP server runs | Free (open) |
 
 **Configuration:** one `huddlefield.yaml` controls which lenses are enabled, model per lens, provider, redaction level and output format. Secrets are never stored in it:
 
@@ -593,7 +593,7 @@ Users bring their own API key on free paths. The hosted tier includes model usag
 
 ```mermaid
 flowchart TB
-  GHA["GitHub Actions: build, test, sign, SBOM"] --> REG["NuGet, PyPI, GHCR: dotnet tool, pip, images"]
+  GHA["GitHub Actions: build, test, sign, SBOM"] --> REG["NuGet, GHCR: dotnet tool, images"]
   REG --> LOCAL
   REG --> SELF
   REG -- "OIDC deploy" --> CLOUD
@@ -631,7 +631,7 @@ GitHub Actions runs everything. Claude Code takes part in CI only in headless mo
 | `lens-contract.yml` (planned; today `ci.yml` runs the lens contract tests) | PR touching `lenses/` | Validate lens.json + schema.json, run fixtures against a **recorded** model response (no live calls) | No |
 | `claude-review.yml` | PR from this repo opened or ready for review, or labelled `claude-review` (never forks, never `pull_request_target`) | Claude Code reviews the diff against CLAUDE.md rules in a `review` job (`contents: read`, `id-token: write`: OIDC federation, no stored key); a separate `post` job (no API access, `pull-requests: write`) posts or updates one advisory comment. It cannot push. Its rules come from the base commit. Dormant until the federation rule's ids are set (it skips with a notice). | Yes: `-p --restricted`, only Read, Grep and Glob, $1.00 cap per run |
 | Eval gate (local today: `scripts/eval-gate.ps1`; a CI workflow is a todo) | Before a release tag and after prompt changes, run by the developer (paid, ask first) | Live lens tests, then the selection eval compared metric by metric with `evals/selection/baseline.json` (a drop below mean − max(ci95, 0.02) fails); writes the committed `evals/gate/last.json` with a hash of the lens, playbook, synthesis and eval files. `.githooks/pre-push` refuses a `v*` tag unless the free `gate-check` passes (ADR 0014, Step 3 amendment) | Yes: the product's own calls |
-| `release.yml` | Tag `vX.Y.Z` on `main` (`workflow_dispatch`: dry run, no release) | Refuses unless `gate-check` passes; build, recorded tests, pack the dotnet tool with the tag's version and check the installed package; build and check the assistant's wheel and sdist (`assistant/scripts/build_dist.py`); a `downloads` job builds six self-contained single-file downloads (win, linux, osx; x64 and arm64), each OS its own, and runs the host one (`scripts/test-download.ps1`); a GitHub Release with the `.nupkg`, wheel, sdist, downloads, `SHA256SUMS` and notes from the milestone's `docs/plan.md` section and learning-log entry. The tool and every download carry `THIRD-PARTY-NOTICES.md` and `third-party/` (`scripts/third-party-notices.ps1 -Check`); the wheel and sdist carry the assistant's own notices (a test checks them against the pins) and only our own source and metadata files, never the Agent SDK's Claude Code binary (ADR 0016). A read-only `build` job runs the repo's code; a `release` job with `contents: write` runs none of it (ADR 0014, Step 4 amendment). Planned: nuget.org and PyPI once the repo is public (M8 Step 6), code signing and notarization, Docker image to GHCR, SBOM + provenance, Claude-drafted notes | No (Claude-drafted notes planned) |
+| `release.yml` | Tag `vX.Y.Z` on `main` (`workflow_dispatch`: dry run, no release) | Refuses unless `gate-check` passes; build, recorded tests, pack the dotnet tool with the tag's version and check the installed package; a `downloads` job builds six self-contained single-file downloads (win, linux, osx; x64 and arm64), each OS its own, and runs the host one (`scripts/test-download.ps1`); a GitHub Release with the `.nupkg`, downloads, `SHA256SUMS` and notes from the milestone's `docs/plan.md` section and learning-log entry. The tool and every download carry `THIRD-PARTY-NOTICES.md` and `third-party/` (`scripts/third-party-notices.ps1 -Check`) (ADR 0016). The Python assistant is not released (ADR 0019). A read-only `build` job runs the repo's code; a `release` job with `contents: write` runs none of it (ADR 0014, Step 4 amendment). Planned: nuget.org once the repo is public (M8 Step 6), code signing and notarization, Docker image to GHCR, SBOM + provenance, Claude-drafted notes | No (Claude-drafted notes planned) |
 | `cloud-deploy.yml` (private repo) | Merge to `main` | Bicep what-if, deploy to staging Container Apps, smoke test, manual approval to production | No |
 
 **Rules that keep CI safe and cheap:**

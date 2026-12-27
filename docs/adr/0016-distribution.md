@@ -1,6 +1,6 @@
 # 0016 — Distribution: self-contained downloads, the dotnet tool and the assistant package
 
-**Status:** Accepted (2026-11-27). M8 Step 3.
+**Status:** Accepted (2026-11-27). M8 Step 3. Amended by ADR 0019 (2026-12-27): releases no longer carry the Python assistant.
 
 **Context:** Until now a release held only the framework-dependent dotnet tool, which needs the .NET SDK. Coaches on
 Windows, macOS and Linux need something they can download and run. Apple Silicon kills an unsigned executable, and the

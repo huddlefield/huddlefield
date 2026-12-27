@@ -2,15 +2,14 @@
 
 > There is no public release yet. Until the first one, build from source: [developer guide](developer-guide.md).
 
-Each GitHub release has three ways to install Huddlefield. Pick one.
+Each GitHub release has two ways to install Huddlefield. Pick one.
 
 | You have | Install | Needs |
 | --- | --- | --- |
 | Windows, macOS or Linux, no .NET | A self-contained download (below) | Nothing else; on Linux, the ICU library |
 | The .NET 10 SDK | The `huddlefield` dotnet tool from the `.nupkg` | .NET 10 SDK |
-| Python 3.12 or later, and you want the optional assistant | The `huddlefield-assistant` wheel, next to one of the above | Python 3.12 or later, pipx |
 
-Nothing is published to nuget.org or PyPI yet. Every file comes from the release page.
+Nothing is published to nuget.org yet. Every file comes from the release page.
 
 ## Self-contained downloads
 
@@ -103,31 +102,9 @@ dotnet tool install --global Huddlefield --version <version> --add-source <that 
 
 The command is `huddlefield`. Update with `dotnet tool update --global Huddlefield --version <new> --add-source …`.
 
-## The assistant (optional)
-
-The assistant answers questions about stored results, using Claude through the Agent SDK. It needs `huddlefield`
-on your PATH and an API key, and **each question costs money**.
-
-```sh
-pipx install ./huddlefield_assistant-<version>-py3-none-any.whl
-huddlefield-assistant --team <team> "How did speaking time change over the last three meetings?"
-```
-
-You can write names in your question. Your computer changes them to codes such as P1 and shows you what will be sent;
-press Enter to send it, or type `n` to cancel. Check that line: a misspelled name, or someone who isn't in the team, is
-not recognized. The answer shows names again; add `--codes` to keep the codes, for example before pasting an answer into
-another Claude chat.
-
-After an answer you can ask a follow-up, or press Enter to finish. Each follow-up is another paid question and includes
-the earlier questions and answers, in codes. If someone's consent, name or code changes in between, the earlier ones are
-forgotten. In a script, add `--yes` to send one question without asking.
-
-pip downloads its dependencies, including the Claude Agent SDK and the Claude Code binary it bundles. That binary is
-under Anthropic's terms. See [the assistant's README](../../assistant/README.md).
-
 ## The API key
 
-Lenses, `--suggest` and the assistant call Claude, by Anthropic, with your own key. Create one in the Claude Console,
+Lenses, `--suggest` and `huddlefield ask` call Claude, by Anthropic, with your own key. Create one in the Claude Console,
 set a monthly spend limit there, and store it as a **user** environment variable named
 `HUDDLEFIELD_ANTHROPIC_API_KEY`. It is deliberately not `ANTHROPIC_API_KEY`, so other Claude tools stay on their own
 login.
@@ -140,5 +117,4 @@ Never put the key in a file inside a project folder or a transcript folder.
 
 ## Uninstall
 
-Delete the unpacked folder and its PATH entry (or run `dotnet tool uninstall --global Huddlefield`, or `pipx uninstall
-huddlefield-assistant`). Your stored data stays in `~/.huddlefield/` until you delete that folder.
+Delete the unpacked folder and its PATH entry (or run `dotnet tool uninstall --global Huddlefield`). Your stored data stays in `~/.huddlefield/` until you delete that folder.

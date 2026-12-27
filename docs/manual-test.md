@@ -27,15 +27,9 @@ $lines = Get-ChildItem dryrun -Recurse -Include *.zip, *.tar.gz | ForEach-Object
 ($lines -join "`n") + "`n" | Set-Content dryrun/SHA256SUMS -NoNewline   # LF, like the release's file
 ```
 
-`dryrun/` is in `.gitignore`, so the archives and wheels stay out of commits.
+`dryrun/` is in `.gitignore`, so the archives stay out of commits.
 
-The dry run uploads the assistant's wheel only for a tag, so build it locally:
-
-```powershell
-assistant/.venv/Scripts/python assistant/scripts/build_dist.py --out dryrun/assistant --smoke
-```
-
-Copy the archive for each machine, `SHA256SUMS`, the wheel and `samples/` to that machine. On WSL, use a folder in
+Copy the archive for each machine, `SHA256SUMS` and `samples/` to that machine. On WSL, use a folder in
 the Linux file system (`~/huddlefield-test`), not `/mnt/c`.
 
 | Machine | Archive |
@@ -59,9 +53,9 @@ Start from a fresh shell, with no `huddlefield` on the PATH and no `~/.huddlefie
 5. MCP: connect Claude Code or Claude Desktop to the practice store, following
    [Using Huddlefield from Claude apps](mcp-clients.md) (outside this repo), including the deny rules. Ask
    which sessions exist and what the metrics are for one. Answers show pseudonyms only, never names.
-6. Assistant: [install the wheel](guide/install.md#the-assistant-optional) with pipx and run it with `--check-only`
-   against the practice store. A real question is **paid**: ask first.
-7. Consent withdrawal (after MCP and the assistant: it blocks every meeting the person is in): follow the
+6. Questions: `huddlefield ask --check-only --team demo --db <db>` says it is ready (it doesn't check the API key).
+   A real question is **paid**: ask first.
+7. Consent withdrawal (after MCP and `ask`: it blocks every meeting the person is in): follow the
    [coach guide's](guide/coach-guide.md#withdrawal) steps for one person. Then `analyze` one of their meetings again:
    it refuses the whole meeting. `trend person` refuses them, and other people's trends keep every session.
 8. [Uninstall](guide/install.md#uninstall), and check that nothing is left beyond what the guide says.

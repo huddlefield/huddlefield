@@ -22,8 +22,8 @@ declines stays declined: a fallback model bills at its own price and hides the d
 count neither. `Huddlefield.Privacy` turns names
 into pseudonyms before anything is sent and back on the coach's screen (`QuestionNames`). The coach's confirmation, the
 in-memory follow-ups and their clearing when a name, code or consent changes work as ADR 0013 says. The Python assistant
-stays in the repo, with its tests, and gets only safety and correctness fixes. Whether releases keep shipping it is
-decided once both have answered the same questions.
+stays in the repo, with its tests, and gets only safety and correctness fixes. Releases don't ship it (decided
+2026-12-27, below).
 
 Two rules get a stated exception, for `ask` only. The researcher picks its own lookups and the writer answers in free
 text, so neither is the bounded, schema-checked judgment of rules 1 and 3; as with the Python assistant, what holds
@@ -42,12 +42,19 @@ the same as for any other client.
 | A community .NET port of the Agent SDK | Little code | Unofficial or unverified; runs the same binary |
 | The package's beta tool runner | Less code for the loop | Beta; bypasses `IChatClient`; no hook to check the cost before a call |
 
+**Comparison (2026-12-27):** both answered the same three questions once each on the synthetic try-out store (Sonnet, no lens
+results). The findings and numbers were the same, and those checked matched `trend person`. `ask` cost about $0.09 in total and
+took 15 to 19 seconds a question; the Python assistant cost $0.31 and took 45 to 52. So releases carry only `huddlefield ask`
+(amends ADR 0016): one install, no Python and no bundled Claude Code binary. Not compared: follow-ups and lens findings.
+
 **Consequences:** Two copies of the name rules (`QuestionNames` and `names.py`) must change together; the same test cases
 run on both. No rule catches every name: a misspelled one, someone outside the workspace, a name behind a company
 ("Acme - Dana Lee"), a word-name in lower case ("do" for Do) or the team's own name stays as typed, so the coach sees the coded question before
 it goes. Merging two people now keeps the other's name as a label, or neither redaction nor `ask` would know it. Prices must be kept current, since the cap depends on them. The cap
 doesn't see a call that failed or timed out and was sent again by the SDK, should Anthropic bill it. An answer can differ from the Python one, because
-no coordinator rewrites the question. The data sent, and to whom, is the same, so the consent form doesn't change.
+no coordinator rewrites the question. The data sent, and to whom, is the same as with
+the Python assistant, so consent v3 stays for now; but it speaks of a Claude app whose conversations the coach can delete, and
+`ask` leaves none to delete. The next form version should say so (M8 plan). The coach guide says it under Withdrawal.
 
 **Exam link:** Agentic architecture — when the order of the steps is known, fix it in code and leave the model only the
 open part, which here is what to look up.

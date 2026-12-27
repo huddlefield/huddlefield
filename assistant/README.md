@@ -1,4 +1,7 @@
-# huddlefield-assistant (optional)
+# huddlefield-assistant (Python)
+
+> `huddlefield ask` has replaced this assistant for coaches (ADR 0019). It stays here with its tests and gets only safety and
+> correctness fixes.
 
 Ask open questions about a team's stored meetings, for example "How has P3's speaking share changed since March?".
 The assistant runs the Claude Agent SDK and reaches Huddlefield **only** through `huddlefield mcp` (ADR 0002, ADR 0013).
@@ -47,13 +50,11 @@ whole run, whichever comes first; the cost is printed to stderr.
 For the run, other Claude logins, endpoints and providers in your shell (`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
 `CLAUDE_CODE_USE_BEDROCK`, …) are cleared, so only the Huddlefield key is used, and claude.ai connectors are off.
 
-### From a release (M8 Step 3, ADR 0016)
-Each GitHub release carries `huddlefield_assistant-<version>-py3-none-any.whl` (not on PyPI yet). Install it into
-its own environment with Python 3.12 or later, e.g. `pipx install ./huddlefield_assistant-<version>-py3-none-any.whl`,
-then run `huddlefield-assistant --team <team> "question"` with the `huddlefield` tool or download on your PATH. pip
-fetches the dependencies, including the Agent SDK's bundled Claude Code binary (Anthropic's terms); the wheel holds only this
-package, a copy of `lenses/models.json`, `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES.md`. Build one locally (free):
-`assistant/.venv/Scripts/python assistant/scripts/build_dist.py --out <dir> --smoke`.
+### As a package
+Releases don't include this assistant: `huddlefield ask` answers the same questions without Python (ADR 0019). To build
+and check a wheel yourself (free): `assistant/.venv/Scripts/python assistant/scripts/build_dist.py --out <dir> --smoke`. It
+holds only this package, a copy of `lenses/models.json`, `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES.md`; pip fetches the
+dependencies, including the Agent SDK's bundled Claude Code binary (Anthropic's terms).
 
 ## Tests
 `pytest` (no model, no network; a stub MCP server stands in for `huddlefield mcp`), `ruff format --check .`,
