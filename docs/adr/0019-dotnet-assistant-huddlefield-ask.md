@@ -1,0 +1,40 @@
+# 0019 — The assistant moves into the app as `huddlefield ask`
+
+**Status:** Accepted (2026-12-27). Replaces the Python part of ADR 0002; amends ADR 0001 (what runs the open questions)
+and ADR 0013 (a second client of the MCP server).
+
+**Context:** ADR 0002 put the assistant in Python because the Claude Agent SDK exists only for Python and TypeScript
+(still true in December 2026), and weighed all-.NET only as driving Claude Code headless from C#. It missed a third way:
+the official `Anthropic` package already in `Huddlefield.Llm`, with a tool loop of our own. The assistant uses four
+read-only tools and none of what the Agent SDK adds (files, shell, settings, sessions); most of its options switch those
+off. The price is a second language, a second install and a bundled Claude Code binary of about 350 MB that we may not
+ship ourselves (ADR 0016).
+
+**Decision:** `huddlefield ask "question" --team <team>` answers open questions in .NET. The CLI runs the unchanged MCP
+server in process, on the read-only store, and connects to it as a client; it refuses to start unless the server offers
+exactly the four expected tools. Code, not a model, fixes the order: a researcher that may call only those tools (at most
+12 rounds), then a writer with no tools that sees the question and the researcher's summary. The loop lives in
+`Huddlefield.Llm` behind `IChatClient` and gets its tools from the CLI, so `Llm` still knows nothing of MCP or the store,
+and `Mcp` nothing of `Llm`. Before each model call the app adds the most that call could cost to what the question has
+cost so far, and stops if that passes $1.00; a model without a known price is refused. `Huddlefield.Privacy` turns names
+into pseudonyms before anything is sent and back on the coach's screen (`QuestionNames`). The coach's confirmation, the
+in-memory follow-ups and their clearing when a name, code or consent changes work as ADR 0013 says. The Python assistant
+stays in the repo, with its tests, and gets only safety and correctness fixes. Whether releases keep shipping it is
+decided once both have answered the same questions.
+
+**Alternatives considered:**
+
+| Option | Gain | Cost |
+| --- | --- | --- |
+| **Own loop on the official package (chosen)** | One install, one language, no new packages; the order is fixed in code | We build the loop, the cost cap and their tests |
+| Keep Python only | No work; practice with the Agent SDK | Two languages, two installs, the bundled binary |
+| Drive the Claude Code CLI from C# | The SDK's loop, caps and hooks | Coaches must install Claude Code; its defaults still have to be switched off |
+| A community .NET port of the Agent SDK | Little code | Unofficial or unverified; runs the same binary |
+| The package's beta tool runner | Less code for the loop | Beta; bypasses `IChatClient`; no hook to check the cost before a call |
+
+**Consequences:** Two copies of the name rules (`QuestionNames` and `names.py`) must change together; the same test cases
+run on both. Prices must be kept current, since the cap depends on them. An answer can differ from the Python one, because
+no coordinator rewrites the question. The data sent, and to whom, is the same, so the consent form doesn't change.
+
+**Exam link:** Agentic architecture — when the order of the steps is known, fix it in code and leave the model only the
+open part, which here is what to look up.

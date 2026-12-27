@@ -1,6 +1,6 @@
 # 0001 — Fixed workflow for analysis, agent only for open questions
 
-**Status:** Accepted (2026-10-10)
+**Status:** Accepted (2026-10-10); amended by ADR 0019 (open questions also run in .NET, as `huddlefield ask`)
 
 **Context:** Huddlefield analyzes transcripts in a known sequence: ingest, redact, compute metrics,
 run lenses, validate, store, suggest, report. Results must be reproducible, auditable and cheap,

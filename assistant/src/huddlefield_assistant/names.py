@@ -3,6 +3,8 @@
 The names come from `huddlefield people list`, never from the MCP server. They are in this process while a run is
 going, so nothing here may reach the Agent SDK but the text `with_codes` returns. Per-result labels (anon-1) are never
 resolved: those people agreed to group patterns only.
+
+`QuestionNames` in src/Huddlefield.Privacy holds the same rules for `huddlefield ask` (ADR 0019): change both.
 """
 
 import hashlib
