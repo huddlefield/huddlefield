@@ -131,6 +131,33 @@ public sealed class PersonStoreTests : IAsyncLifetime
         Assert.Equal([kept], await PersonStore.ListAsync(database, alpha, Token), PersonComparer.Instance);
     }
 
+    // The name was given with --name and is no label; without it "Dana" would no longer be redacted (rule 2).
+    [Fact]
+    public async Task Merge_KeepsTheOtherNameAsALabel()
+    {
+        var first = await PersonStore.CreateAsync(database, alpha, "Speaker 2", "Speaker 2", Token);
+        var named = await PersonStore.CreateAsync(database, alpha, "Dana Lee", "iPhone", Token);
+
+        var kept = await PersonStore.MergeAsync(database, alpha, first, named, Token);
+
+        Assert.Equal(["Speaker 2", "iPhone", "Dana Lee"], kept.Aliases);
+    }
+
+    [Fact]
+    public async Task Merge_LeavesTheOtherNameToAnyoneElseWhoHasIt()
+    {
+        var first = await PersonStore.CreateAsync(database, alpha, "Speaker 2", "Speaker 2", Token);
+        var named = await PersonStore.CreateAsync(database, alpha, "Dana Lee", "iPhone", Token);
+        await PersonStore.CreateAsync(database, alpha, "Dana Lee", "Dana (guest)", Token);
+        var labelled = await PersonStore.CreateAsync(database, alpha, "Tom Ruiz", "iPad", Token);
+        await PersonStore.CreateAsync(database, alpha, "Speaker 5", "Tom Ruiz", Token);
+
+        await PersonStore.MergeAsync(database, alpha, first, named, Token);
+        var kept = await PersonStore.MergeAsync(database, alpha, first, labelled, Token);
+
+        Assert.Equal(["Speaker 2", "iPhone", "iPad"], kept.Aliases);
+    }
+
     [Fact]
     public async Task Merge_SamePerson_Throws()
     {
