@@ -58,6 +58,8 @@ turn-taking) and produces reports with trends and suggestions for coaches.
   `.mcp.json` runs it (built CLI, `--no-build`) on the synthetic try-out store from
   `pwsh -NoProfile -File scripts/new-tryout-store.ps1 [-Force] [-Lens action-modes]` (`-Lens` is paid: ask first).
   Client setup and the store-folder deny rules: `docs/mcp-clients.md`. Never read `.huddlefield/` or `~/.huddlefield/`.
+- Ask: `... -- ask "question" --team <team> [--db <path>] [--model <name>] [--codes] [--yes]` (paid, up to about $1.00 a
+  question: ask the user first; `--check-only` is free).
 - Trends: `... -- trend person <P3|name> --team <team>` (stored sessions and patterns; needs role_profile consent).
   `analyze` adds an "Across sessions" section once someone has two or more stored sessions, and a coach-only
   "Suggestions" section listing the `playbook/` entries whose triggers match (code only, no model; ADR 0012). Add `--suggest` to have
@@ -115,6 +117,8 @@ turn-taking) and produces reports with trends and suggestions for coaches.
    model only as MCP tool results: pseudonyms only, consent checked per call (ADR 0013).
 3. Every model output is forced through a tool/JSON schema and validated in code. Findings
    without valid utterance-ID evidence are dropped. One retry with the error, then "inconclusive".
+   Exception to rules 1 and 3 (ADR 0019): `ask`. The researcher picks its own lookups and the answer is free text. What
+   holds instead: only the four read-only tools, consent checked on every call, a cost limit, and nothing it writes is stored.
 4. Describe roles and behaviour, never personality or diagnoses. No schema field may hold a
    personality type or diagnosis.
 5. Consent is checked in code per person and per lens scope before any analysis.
