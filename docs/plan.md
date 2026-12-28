@@ -205,13 +205,11 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
     assumptions; a `main` ruleset; approval for first-time contributors' workflow runs; an `AUTHORS` file
     for "The Huddlefield Authors" (`<Authors>` and the copyright line in `NOTICE`)
 - [x] Step 3: distribution (ADR 0016): `release.yml` adds six self-contained single-file downloads (win, linux,
-  osx; x64 and arm64; each built on its own OS, the host one run) and the assistant's wheel and sdist
-  (`huddlefield-assistant` command, models file packed from `lenses/models.json`), with `SHA256SUMS`; CI checks the
-  host download and the wheel on every PR. Unsigned apart from macOS ad hoc
+  osx; x64 and arm64; each built on its own OS, the host one run), with `SHA256SUMS`; CI checks the
+  host download on every PR. The Python assistant's package was dropped from releases later (ADR 0019). Unsigned apart from macOS ad hoc
   - [x] From Step 1: `THIRD-PARTY-NOTICES.md` and `third-party/` in the tool and every download, generated from the
-    package metadata (`scripts/third-party-notices.ps1 -Check` in CI; MIT/Apache-2.0/BSD allowlist); the wheel's own
-    notices; no Claude Code binary in any package (checked)
-  - [ ] Todo (Step 6): PyPI with trusted publishing next to nuget.org; build provenance attestations
+    package metadata (`scripts/third-party-notices.ps1 -Check` in CI; MIT/Apache-2.0/BSD allowlist); no Claude Code binary in any package (checked)
+  - [ ] Todo (Step 6): nuget.org with trusted publishing; build provenance attestations
   - [x] Todo (Step 4 docs): SmartScreen and macOS quarantine on first run; checking `SHA256SUMS`; code signing and
     notarization stay open (cost and a new credential)
 - [x] Step 4: user and developer docs in `docs/guide/` (get-started, install, coach-guide, developer-guide), README
@@ -267,7 +265,8 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
       - [x] The command: tool loop in Llm, $1.00 cap in code, confirmation and follow-ups, a free `--check-only` in CI
       - [x] Compared on three practice questions (same findings, a third of the cost): releases ship only `ask`; guides updated
     - [ ] A totals-only report to share with management, and consent wording on who sees results
-  - [ ] 6d: nuget.org and PyPI trusted publishing, build provenance attestations
+      and on `huddlefield ask` (v3 speaks only of a Claude app, whose conversations the coach can delete)
+  - [ ] 6d: nuget.org trusted publishing, build provenance attestations
   - [ ] 6e: huddlefield.ai: a site generator and the guides
   - [ ] 6f: close M8 and push the first public tag. The org repo has no `v0.7.0` tag, so review `v0.7.0..main` against
     the private repo's tag; drop the "no public release yet" notes (README, install, get started)

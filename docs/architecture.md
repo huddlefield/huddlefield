@@ -593,7 +593,7 @@ Users bring their own API key on free paths. The hosted tier includes model usag
 
 ```mermaid
 flowchart TB
-  GHA["GitHub Actions: build, test, sign, SBOM"] --> REG["NuGet, PyPI, GHCR: dotnet tool, pip, images"]
+  GHA["GitHub Actions: build, test, sign, SBOM"] --> REG["NuGet, GHCR: dotnet tool, images"]
   REG --> LOCAL
   REG --> SELF
   REG -- "OIDC deploy" --> CLOUD

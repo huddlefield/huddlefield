@@ -95,7 +95,8 @@ pair rows, and every finding and pattern that names them. Some things stay:
 - session totals, as anonymous team totals;
 - the person and their consent records (the audit trail);
 - the transcript's file name, so name files without people's names;
-- reports you already printed, and copies a Claude app already received.
+- reports you already printed, and copies a Claude app already received;
+- numbers and codes `huddlefield ask` already sent to Anthropic, and answers you saved. Delete the saved ones yourself.
 
 To withdraw only some scopes, record new consent with the scopes the person keeps.
 
@@ -133,21 +134,24 @@ free. `--suggest` asks Claude to pick remedies for up to two matches (paid, only
 huddlefield ask "How did speaking time change over the last three meetings?" --team <team>
 ```
 
-Claude looks up the stored numbers and lens results it needs and answers in plain language. It never sees a transcript or a
-name. **Each question costs money** on your API key, usually a few cents, and stops before it could cost more than $1.00
-(calls that fail and are sent again aren't counted). `--check-only` checks your setup for free.
+Claude looks up the stored numbers and lens results it needs and answers in plain language. It never sees a transcript. Names your
+computer recognizes are replaced with codes first, and you check that before anything is sent. **Each question costs money** on your API key, a few cents in our tests with the default model, and stops before it could cost more than $1.00
+(calls that fail and are sent again aren't counted). `--check-only` checks the team's
+store for free, but not your API key.
 
 1. **Ask with names.** Your computer changes them to codes such as P1 and shows `Will send:` with the coded question.
-2. **Read that line, then press Enter** to send it, or type `n` to cancel. A misspelled name, someone who isn't in the team or
-   the team's own name is not recognized and would be sent as typed.
+2. **Read that line, then press Enter** to send it, or type `n` to cancel. These are sent as typed: a misspelled name,
+   someone who isn't in the team, the team's own name, and a name in lower case that is also a word ("mark").
 3. **Read the answer.** It shows names again. Add `--codes` to keep the codes, for example before pasting an answer into
    another Claude chat.
 4. **Ask a follow-up**, or press Enter to finish. A follow-up is another paid question and includes the earlier questions and
-   answers, in codes. If someone's consent, name or code changes in between, the earlier ones are forgotten.
+   answers, in codes. If someone's consent, name or code changes in between, your computer forgets the
+   earlier ones. What was already sent can't be called back.
 
-Consent is checked on every lookup. A meeting left out for consent is reported as withheld, and someone who agreed only to
-group patterns appears as `anon-1`. The answer can still be wrong, so check a number you want to rely on with
-`trend person` or the meeting's report. Don't share an answer with names more widely than the team agreed to.
+Consent is checked on every lookup, and only consent on template v2 or later counts. If one person in a meeting hasn't agreed
+to `group` that way, or has withdrawn, that whole meeting's numbers are withheld. Someone who agreed only to group patterns
+appears as `anon-1`, a label for that meeting only. The answer can still be wrong, so check a number you want to rely on with
+`trend person` or the meeting's report; `trend person` can include meetings that `ask` withholds. Don't share an answer with names more widely than the team agreed to.
 
 In a script, `--yes` sends one question without asking. `--model` picks another model: `haiku`, `sonnet` (the default) or
 `opus`.

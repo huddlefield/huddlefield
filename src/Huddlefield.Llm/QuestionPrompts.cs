@@ -9,13 +9,13 @@ internal static class QuestionPrompts
     private const string Rules = """
         People appear as workspace pseudonyms (P1, P2) or per-result labels (anon-1); never use, ask for or guess
         names. There is no transcript text. Items left out for consent are counts: report the count and never infer what was
-        withheld. Describe roles and behaviour, never personality or diagnoses.
+        withheld. An anon label belongs to one meeting in one answer: never treat it as the same person in another, and never put
+        anon labels from different meetings in one table row or column. Describe roles and behaviour, never personality or diagnoses.
         """;
 
     private const string EarlierExchanges = """
         A question can come with earlier exchanges from the same conversation. Use them only to understand what it refers
-        to, never as a source of facts. An anon label belongs to one meeting in one answer: never treat it as the same person
-        in another.
+        to, never as a source of facts.
         """;
 
     public const string Researcher = $"""

@@ -53,7 +53,8 @@ Start from a fresh shell, with no `huddlefield` on the PATH and no `~/.huddlefie
 5. MCP: connect Claude Code or Claude Desktop to the practice store, following
    [Using Huddlefield from Claude apps](mcp-clients.md) (outside this repo), including the deny rules. Ask
    which sessions exist and what the metrics are for one. Answers show pseudonyms only, never names.
-6. Questions: `huddlefield ask --check-only --team demo --db <db>` says it is ready. A real question is **paid**: ask first.
+6. Questions: `huddlefield ask --check-only --team demo --db <db>` says it is ready (it doesn't check the API key).
+   A real question is **paid**: ask first.
 7. Consent withdrawal (after MCP and `ask`: it blocks every meeting the person is in): follow the
    [coach guide's](guide/coach-guide.md#withdrawal) steps for one person. Then `analyze` one of their meetings again:
    it refuses the whole meeting. `trend person` refuses them, and other people's trends keep every session.
