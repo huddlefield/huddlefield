@@ -40,6 +40,20 @@ public class TurnTakingMetricsTests
         Assert.Equal(3, result.Participants.Count);
     }
 
+    [Fact]
+    public async Task Sample_LengthRunsFromTheFirstStartToTheLastEnd()
+    {
+        // u1 starts at 1.0 and u10 ends at 65.0.
+        var (_, result) = await CalculateSampleAsync();
+
+        Assert.NotNull(result.LengthSeconds);
+        Assert.Equal(64.0, result.LengthSeconds.Value, Precision);
+    }
+
+    [Fact]
+    public void Length_IsUnknownWithoutTiming() =>
+        Assert.Null(TurnTakingMetrics.Calculate(CreateSession(new Utterance("u1", "a", null, null, "Hello.", false))).LengthSeconds);
+
     // Hand-calculated from samples/team-sync.vtt:
     // Dana  u1 1.0–9.5 (8.5s, 20 words), u4 20.4–26.0 (5.6s, 11 words, ?), u6 29.5–37.8 (8.3s, 10 words, ?),
     //       u9 55.6–62.0 (6.4s, 16 words, ?)          => 28.8s, 57 words, 4 turns, 3 questions; interrupts Priya at u4
