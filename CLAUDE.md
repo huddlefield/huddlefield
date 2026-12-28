@@ -93,7 +93,7 @@ turn-taking) and produces reports with trends and suggestions for coaches.
   tag per push (ADR 0014). The script runs the free `-- gate --preflight` before anything paid. Running the gate in CI is a todo.
 - Release (`.github/workflows/release.yml`, ADR 0014): pushing a `vX.Y.Z` tag on `main` after the close PR runs
   `gate-check` again (so `--no-verify` doesn't skip it), builds, tests and packs the tool with the tag's version, and
-  creates a GitHub release with the `.nupkg`, the assistant's wheel and sdist, six self-contained downloads, `SHA256SUMS`
+  creates a GitHub release with the `.nupkg`, six self-contained downloads (no Python assistant, ADR 0019), `SHA256SUMS`
   and notes from `scripts/release-notes.ps1 -Tag vX.Y.Z` (the plan's
   `(done, vX.Y.Z)` section and the learning-log entry, both needed; `.githooks/pre-push` checks them too). No registry publish (ADR 0016). Check locally (free):
   `pwsh -NoProfile -File scripts/test-tool-package.ps1 -Version 0.0.0-local`, `scripts/test-download.ps1 -Version 0.0.0-local -Smoke`
@@ -101,7 +101,7 @@ turn-taking) and produces reports with trends and suggestions for coaches.
 - Third-party notices: `pwsh -NoProfile -File scripts/third-party-notices.ps1` regenerates `THIRD-PARTY-NOTICES.md` and
   `third-party/` after a dependency change (commit them; `-Check` fails in CI otherwise, and on a license off the
   MIT/Apache-2.0/BSD allowlist). The assistant's `assistant/THIRD-PARTY-NOTICES.md` is by hand; a test checks its pins.
-- Assistant (`assistant/`, optional; venv in `assistant/.venv`, see `assistant/README.md`): from the repo root,
+- Python assistant (`assistant/`; replaced by `ask`, not released, safety and correctness fixes only (ADR 0019); venv in `assistant/.venv`, see `assistant/README.md`): from the repo root,
   `assistant/.venv/Scripts/python -m huddlefield_assistant --team <team> [--db <path>] --huddlefield "dotnet run --project
   src/Huddlefield.Cli --no-build --" "question"` (paid per question: ask first; it shows the coded question and waits for Enter, so add `--yes` without a terminal); `--check-only` only checks the server's
   tools (free). Tests in `assistant/`: `pytest`, `ruff format --check .`, `ruff check .`, `pip-audit --skip-editable`.

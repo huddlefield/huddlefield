@@ -46,6 +46,7 @@ public sealed class QuestionRunnerTests
         Assert.Null(writer.Options!.Tools);
         Assert.Contains("Who spoke most?", writer.Messages[1].Text, StringComparison.Ordinal);
         Assert.Contains("<researcher_summary>\nP1 spoke most in s1.\n</researcher_summary>", writer.Messages[1].Text, StringComparison.Ordinal);
+        Assert.Contains("by its date, not its session id", writer.Messages[0].Text, StringComparison.Ordinal);
         Assert.Equal(2, writer.Messages.Count);
         Assert.All(client.Calls, c => Assert.StartsWith("Today is 2026-12-27.\n\nWho spoke", c.Messages[1].Text, StringComparison.Ordinal));
     }

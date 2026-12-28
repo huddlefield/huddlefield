@@ -32,7 +32,7 @@ you, or the organisation that commissions the coaching.
 - **Run a DPIA where it is required.** Systematic analysis of how employees behave is on many regulators' lists.
 - **Tell people what happens**: who is responsible, the contact, the basis, how long results are kept, who receives
   data (Anthropic, possibly in the US) and their rights. Template v3 has blanks for each.
-- **Use Claude under commercial terms.** Lenses and suggestions use your API key, which is under Anthropic's
+- **Use Claude under commercial terms.** Lenses, suggestions and `ask` use your API key, which is under Anthropic's
   commercial terms and data processing addendum. If you connect a Claude app through the MCP server (below), use a
   business plan (Claude Team or Enterprise) or the API, **never a personal Free, Pro or Max plan**.
 - **Answer requests from the people in your team.** For access, use `people list`, `consent list`, `trend person`
@@ -51,7 +51,8 @@ These notes are not legal advice. Have your setup checked for your jurisdiction.
 4. `analyze <file.vtt> --team <team> --date <yyyy-mm-dd>`: links the speakers first and stops, listing the
    commands to run, if a label is not linked or someone lacks consent. It prints the report and stores the
    session's numbers and lens results. A re-run of the same file replaces them.
-5. Over time, use `trend person <P3|name> --team <team>` and the report's "Across sessions" and "Suggestions" sections.
+5. Over time, use `trend person <P3|name> --team <team>` and the report's "Across sessions" and "Suggestions" sections, or
+   [ask a question](#ask-a-question-about-your-meetings).
 
 ## Consent
 
@@ -126,15 +127,37 @@ Once a person has two or more stored sessions, the report adds "Across sessions"
 free. `--suggest` asks Claude to pick remedies for up to two matches (paid, only when something matches). Each later
 `analyze` checks earlier suggestions against the new numbers: improved, unchanged or worse.
 
+## Ask a question about your meetings
+
+```sh
+huddlefield ask "How did speaking time change over the last three meetings?" --team <team>
+```
+
+Claude looks up the stored numbers and lens results it needs and answers in plain language. It never sees a transcript or a
+name. **Each question costs money** on your API key, usually a few cents, and stops before it could cost more than $1.00
+(calls that fail and are sent again aren't counted). `--check-only` checks your setup for free.
+
+1. **Ask with names.** Your computer changes them to codes such as P1 and shows `Will send:` with the coded question.
+2. **Read that line, then press Enter** to send it, or type `n` to cancel. A misspelled name, someone who isn't in the team or
+   the team's own name is not recognized and would be sent as typed.
+3. **Read the answer.** It shows names again. Add `--codes` to keep the codes, for example before pasting an answer into
+   another Claude chat.
+4. **Ask a follow-up**, or press Enter to finish. A follow-up is another paid question and includes the earlier questions and
+   answers, in codes. If someone's consent, name or code changes in between, the earlier ones are forgotten.
+
+Consent is checked on every lookup. A meeting left out for consent is reported as withheld, and someone who agreed only to
+group patterns appears as `anon-1`. The answer can still be wrong, so check a number you want to rely on with
+`trend person` or the meeting's report. Don't share an answer with names more widely than the team agreed to.
+
+In a script, `--yes` sends one question without asking. `--model` picks another model: `haiku`, `sonnet` (the default) or
+`opus`.
+
 ## Using results in a Claude app (MCP)
 
 `huddlefield mcp --team <team>` serves one workspace, read-only, to Claude Desktop or Claude Code. It returns only
 pseudonyms and numbers, and checks consent on every call. Only people whose newest consent is on template v2 or
 later appear. Use a **Claude Team or Enterprise plan or the API** here, not a personal plan. The app must not be able
 to read the store's folder (`~/.huddlefield/`). Setup and deny rules: [Using Huddlefield from Claude apps](../mcp-clients.md).
-
-The optional assistant (`huddlefield-assistant`) drafts a debrief from the same tools and takes follow-up questions. You
-write and read names, and Claude gets codes: see [Install](install.md#the-assistant-optional).
 
 ## Good practice
 

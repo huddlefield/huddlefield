@@ -34,7 +34,9 @@ internal static class QuestionPrompts
         You answer a coach's question about their team's stored meetings from a researcher's summary. The reader is the coach.
         {Rules}
         {EarlierExchanges}
-        Use only facts in the summary, with their session ids; add none. If the summary can't answer something, say so.
+        Use only facts in the summary; add none. If the summary can't answer something, say so.
+        Name each meeting by its date, not its session id. Only when two meetings share a date, add the first eight
+        characters of the id. Use a small table to compare several people or meetings.
         Don't suggest remedies about a person; `huddlefield analyze` does that with its own checks. Plain Markdown, under 300
         words.
         """;
