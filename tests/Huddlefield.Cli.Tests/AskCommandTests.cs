@@ -72,6 +72,47 @@ public sealed class AskCommandTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PeopleOnAnEarlierForm_AreNamedBeforeAnythingIsSent()
+    {
+        // Form v4 is the first that describes ask (ADR 0020); Claude apps still accept v2.
+        await ConsentedStore.AddAsync(_temp.DatabasePath, Team, "Priya Nair", Token, template: "v3");
+
+        var (exit, _, error, claude) = await AskAsync(null, checkOnly: true);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("Note: withheld from ask: the speaking numbers of any meeting with P3 (Priya Nair), and lens results that name them.", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dana Lee", error, StringComparison.Ordinal);
+        Assert.Empty(claude.Questions);
+    }
+
+    [Fact]
+    public async Task SomeoneWhoWithdrew_IsNotListedAsMissingConsent()
+    {
+        await WithdrawAsync("P2");
+
+        var (_, _, error, _) = await AskAsync(null, checkOnly: true);
+
+        Assert.Contains("for good: the speaking numbers of earlier meetings with P2 (Sam Ortiz), who withdrew.", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("It needs their group consent", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SomeoneMovedToAnEarlierFormBetweenQuestions_IsNamedBeforeTheNextOneIsSent()
+    {
+        // Lines: Enter, the follow-up (consent changed just before), n, end.
+        var (_, _, error, claude) = await AskAsync(
+            "How was Dana?", ["", "And Sam?", "n", ""], ["P1 led."],
+            beforeLine: line => line == 1
+                ? RunAsync((o, e) => ConsentCommand.VerbalAsync(
+                    Team, "P2", "group", "Yes.", "2026-11-01", "v3", ConsentCommandTests.TemplatesRoot, _temp.DatabasePath, o, e, Token))
+                : Task.CompletedTask);
+
+        Assert.Single(claude.Questions);
+        var note = error.IndexOf("any meeting with P2 (Sam Ortiz)", StringComparison.Ordinal);
+        Assert.InRange(note, 0, error.IndexOf("Will send: And P2?", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Codes_LeavesTheCodesInTheAnswer()
     {
         var (_, output, _, claude) = await AskAsync("Did Dana talk?", ["", ""], ["P1 did."], codes: true);

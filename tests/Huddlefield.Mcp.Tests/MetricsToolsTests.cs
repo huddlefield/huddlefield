@@ -174,6 +174,22 @@ public sealed class MetricsToolsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SessionMetrics_ServedToAsk_NeedsEveryoneOnFormV4()
+    {
+        // Everyone is on v2: enough for a Claude app, not for ask, which only form v4 describes (ADR 0020).
+        var arguments = new Dictionary<string, object?> { ["session_id"] = first.ToString("D") };
+        await using var app = await InProcessServer.StartAsync(DatabasePath, Team, Token);
+        await using var ask = await InProcessServer.StartAsync(DatabasePath, Team, Token, firstConsentForm: ConsentFormVersion.FirstCoveringAsk);
+
+        var shown = await app.Client.CallToolAsync("get_session_metrics", arguments, cancellationToken: Token);
+        var withheld = await ask.Client.CallToolAsync("get_session_metrics", arguments, cancellationToken: Token);
+
+        Assert.Contains("0.75", ToolAssert.Raw(shown), StringComparison.Ordinal);
+        ToolAssert.Error(withheld, ToolCategory.Consent, retryable: false);
+        Assert.DoesNotContain("0.75", ToolAssert.Raw(withheld), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SessionMetrics_SomeoneOnALaterForm_IsShown()
     {
         await ChangeRaviAsync((database, falcon, ravi) => ConsentStore.AddAsync(database, falcon, ravi,

@@ -39,7 +39,7 @@ public static class McpCommand
             var playbook = await PlaybookAsync(playbookFolder, lenses, error, cancellationToken).ConfigureAwait(false);
 
             // Store errors while serving are tool results (ToolResults.From), so only cancellation is caught here.
-            await HuddlefieldServer.RunAsync(fullPath, team, lenses, playbook, input, output, cancellationToken).ConfigureAwait(false);
+            await HuddlefieldServer.RunAsync(fullPath, team, lenses, playbook, ConsentFormVersion.FirstCoveringClaudeApp, input, output, cancellationToken).ConfigureAwait(false);
             return 0;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

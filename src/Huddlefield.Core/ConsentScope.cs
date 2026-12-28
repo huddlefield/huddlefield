@@ -20,4 +20,7 @@ public enum ConsentScope
 
     /// <summary>Their words kept for the retention window rather than deleted after analysis.</summary>
     TranscriptRetention,
+
+    /// <summary>Their meetings included in team averages the coach gives to others, such as management (ADR 0020).</summary>
+    ShareTotals,
 }

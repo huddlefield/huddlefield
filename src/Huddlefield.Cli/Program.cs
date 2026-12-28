@@ -123,14 +123,14 @@ var templatesRoot = Path.Combine(AppContext.BaseDirectory, "consent-templates");
 Option<string> PersonOption() => new("--person") { Description = "The person: pseudonym (P3) or name.", Required = true };
 Option<string> ScopesOption() => new("--scopes")
 {
-    Description = "What they agreed to, comma-separated: group, role_profile, pairs, suggestions_about_me, transcript_retention.",
+    Description = "What they agreed to, comma-separated: group, role_profile, pairs, suggestions_about_me, transcript_retention, share_totals (form v4 or later).",
     Required = true,
 };
 Option<string?> DateOption() => new("--date") { Description = "When they agreed or withdrew (yyyy-mm-dd). Defaults to today." };
 Option<string> TemplateOption(string what) => new("--template")
 {
-    Description = $"The consent form template {what}, e.g. v3 (the current form); there is no default. "
-        + "The MCP server shows people only on v2 or later, which says that numbers and codes reach the coach's Claude app.",
+    Description = $"The consent form template {what}, e.g. v4 (the current form); there is no default. "
+        + "The MCP server shows people only on v2 or later, which says that numbers and codes reach the coach's Claude app; ask needs v4 or later.",
     Required = true,
 };
 

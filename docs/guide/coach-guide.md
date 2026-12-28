@@ -7,7 +7,7 @@ This guide is for a coach or facilitator who analyses their own team's meetings.
 
 **Intended use:** a coach's own team-development work with the team's agreement. Huddlefield is **not** for hiring,
 promotion, pay, discipline, performance rating or any decision about a person. Don't use its results for those
-purposes, and don't give results to someone who would. The consent form (template v3) tells each person the same.
+purposes, and don't give results to someone who would. The consent form (template v4) tells each person the same.
 
 What it does:
 
@@ -31,7 +31,7 @@ you, or the organisation that commissions the coaching.
   it doesn't decide your lawful basis.
 - **Run a DPIA where it is required.** Systematic analysis of how employees behave is on many regulators' lists.
 - **Tell people what happens**: who is responsible, the contact, the basis, how long results are kept, who receives
-  data (Anthropic, possibly in the US) and their rights. Template v3 has blanks for each.
+  data (Anthropic, possibly in the US) and their rights. Template v4 has blanks for each.
 - **Use Claude under commercial terms.** Lenses, suggestions and `ask` use your API key, which is under Anthropic's
   commercial terms and data processing addendum. If you connect a Claude app through the MCP server (below), use a
   business plan (Claude Team or Enterprise) or the API, **never a personal Free, Pro or Max plan**.
@@ -66,10 +66,11 @@ append-only: a new record replaces the old one going forward, and the history st
 | `pairs` | Patterns between two people (the `reply-relations` lens) |
 | `suggestions_about_me` | Suggestions that name the person |
 | `transcript_retention` | Keeping their words (recorded, but nothing keeps text yet) |
+| `share_totals` | Their meetings in team averages you give to others, such as management (form v4 or later; each person agrees themselves, so `consent attest` refuses it; the report itself is not built yet) |
 
 ### The forms are samples
 
-`consent new --person <p> --team <team>` prints the current form (template v3) for one person. **The templates are
+`consent new --person <p> --team <team>` prints the current form (template v4) for one person. **The templates are
 sample wording, not a legally checked form.** Fill in the blanks (controller, contact, lawful basis, retention,
 transfer safeguard, supervisory authority), adapt it to your setting and language, and have it checked for your
 jurisdiction. Templates are never edited once used: each record names the version the person agreed to.
@@ -81,9 +82,9 @@ Each command also takes `--team <team>`. `record` and `verbal` take `--person <P
 
 | Command | Evidence | Use it when |
 | --- | --- | --- |
-| `consent record --file <signed.pdf> --scopes … --template v3` | A signed form (Huddlefield keeps a copy and its hash) | Always, where you can |
-| `consent verbal --scopes … --statement "…" --template v3` | Verbal consent, recorded by you (weaker) | You read the form's wording to the person and they agreed |
-| `consent attest --scopes … --source "…" --person <p>… --members-informed --template v3` | Your attestation of an outside agreement (weakest) | A coaching agreement already covers named people |
+| `consent record --file <signed.pdf> --scopes … --template v4` | A signed form (Huddlefield keeps a copy and its hash) | Always, where you can |
+| `consent verbal --scopes … --statement "…" --template v4` | Verbal consent, recorded by you (weaker) | You read the form's wording to the person and they agreed |
+| `consent attest --scopes … --source "…" --person <p>… --members-informed --template v4` | Your attestation of an outside agreement (weakest) | A coaching agreement already covers named people |
 
 The report footer says which kind each analysis relied on. A person's own choice always wins over an attestation.
 
@@ -148,10 +149,12 @@ store for free, but not your API key.
    answers, in codes. If someone's consent, name or code changes in between, your computer forgets the
    earlier ones. What was already sent can't be called back.
 
-Consent is checked on every lookup, and only consent on template v2 or later counts. If one person in a meeting hasn't agreed
+Consent is checked on every lookup, and only consent on template v4 or later counts, because earlier forms don't describe
+`ask`. It names the people not covered before anything is sent. If one person in a meeting hasn't agreed
 to `group` that way, or has withdrawn, that whole meeting's numbers are withheld. Someone who agreed only to group patterns
 appears as `anon-1`, a label for that meeting only. The answer can still be wrong, so check a number you want to rely on with
-`trend person` or the meeting's report; `trend person` can include meetings that `ask` withholds. Don't share an answer with names more widely than the team agreed to.
+`trend person` or the meeting's report; `trend person` can include meetings that `ask` withholds. Form v4 says that only you see results that name
+someone, so don't show an answer with names to anyone else unless the people in it agree first.
 
 In a script, `--yes` sends one question without asking. `--model` picks another model: `haiku`, `sonnet` (the default) or
 `opus`.

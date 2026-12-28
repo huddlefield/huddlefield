@@ -56,7 +56,7 @@ public sealed class ConsentCommandTests : IDisposable
         Assert.StartsWith("# Consent to conversation analysis", run.Output, StringComparison.Ordinal);
         Assert.Contains("**Person:** Tom Ruiz", run.Output, StringComparison.Ordinal);
         Assert.Contains("**Team:** Alpha", run.Output, StringComparison.Ordinal);
-        Assert.Contains("template v3", run.Output, StringComparison.Ordinal);
+        Assert.Contains("template v4", run.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("{{", run.Output, StringComparison.Ordinal);
         // Rule 4 is part of what the person is told.
         Assert.Contains("never** labels personality", run.Output, StringComparison.Ordinal);
@@ -121,7 +121,7 @@ public sealed class ConsentCommandTests : IDisposable
         Assert.Equal(0, older.ExitCode);
         Assert.Equal("v1", (await StoredAsync("P1")).TemplateVersion);
         Assert.Equal(1, unknown.ExitCode);
-        Assert.Contains("Unknown form template 'v9'. Available: v1, v2, v3", unknown.Error, StringComparison.Ordinal);
+        Assert.Contains("Unknown form template 'v9'. Available: v1, v2, v3, v4", unknown.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("P2 (Tom Ruiz)  group", (await ListAsync()).Output, StringComparison.Ordinal);
     }
 
@@ -149,14 +149,16 @@ public sealed class ConsentCommandTests : IDisposable
             Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))));
     }
 
-    [Fact]
-    public async Task TemplateV2_IsUnchanged()
+    [Theory]
+    [InlineData("v2.md", "31f8c94c9c171284252862324007b0f91bd987c7a50e17a9e82102d7b368f685")]
+    [InlineData("v3.md", "0443deb6e5b9584e5c8ec07d514dd232a7ea2a13d24703ec1fc29a7ba04c22ec")]
+    public async Task EarlierTemplates_AreUnchanged(string file, string sha256)
     {
-        // Frozen once v3 exists (M8 Step 4): new wording goes into a new version.
-        var text = (await File.ReadAllTextAsync(Path.Combine(TemplatesRoot, "v2.md"), Token)).Replace("\r\n", "\n", StringComparison.Ordinal);
+        // Frozen once a later one exists (M8 Step 4): new wording goes into a new version.
+        var text = (await File.ReadAllTextAsync(Path.Combine(TemplatesRoot, file), Token)).Replace("\r\n", "\n", StringComparison.Ordinal);
 
         Assert.Equal(
-            "31f8c94c9c171284252862324007b0f91bd987c7a50e17a9e82102d7b368f685",
+            sha256,
             Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))));
     }
 
@@ -187,6 +189,51 @@ public sealed class ConsentCommandTests : IDisposable
         Assert.Contains("the stored **numbers and conversation codes** about you", text, StringComparison.Ordinal);
         Assert.Contains("Your name and your words are never sent this way.", text, StringComparison.Ordinal);
         Assert.Contains("a withdrawal can't take back numbers and codes the app has already received", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TemplateV4_SaysWhoSeesResults_WhatAskSends_AndThatSharedReportsStay()
+    {
+        var text = string.Join(' ', (await File.ReadAllTextAsync(Path.Combine(TemplatesRoot, "v4.md"), Token))
+            .Split((char[])[' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+
+        foreach (var sentence in new[]
+        {
+            "It is **not** used for hiring, promotion, pay, discipline, performance rating or any other decision about you.",
+            "Your coach shows them to nobody else, including your manager and teammates, unless you agree first.",
+            "your coach may give a short report to: ___",
+            "only meetings where at least 5 people spoke and every one of them agreed to this below, and at least 3 such meetings.",
+            "Your coach may also ask questions with Huddlefield itself (`huddlefield ask`).",
+            "There is no conversation in an app for your coach to delete, and what was sent can't be called back.",
+            "- [ ] **Sharing team averages:**",
+            "or a team report your coach has already shared.",
+        })
+        {
+            Assert.Contains(sentence, text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task ShareTotals_CannotBeAttested()
+    {
+        await SetUpAsync();
+
+        var run = await AttestAsync(["P1"], scopes: "group,share_totals", template: "v4");
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Contains("An attestation can't cover share_totals", run.Error, StringComparison.Ordinal);
+        Assert.Contains("P1 (Sarah Chen)  none  no consent recorded", (await ListAsync()).Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ShareTotals_IsRecordedOnFormV4()
+    {
+        await SetUpAsync();
+
+        var run = await VerbalAsync("P1", "group,share_totals", template: "v4");
+
+        Assert.Equal(0, run.ExitCode);
+        Assert.Contains("P1 (Sarah Chen)  group, share_totals  verbal", (await ListAsync()).Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -347,7 +394,8 @@ public sealed class ConsentCommandTests : IDisposable
 
     [Theory]
     [InlineData("", "Give at least one scope")]
-    [InlineData("group,personality", "Unknown scope 'personality'. Scopes: group, role_profile, pairs, suggestions_about_me, transcript_retention.")]
+    [InlineData("group,personality", "Unknown scope 'personality'. Scopes: group, role_profile, pairs, suggestions_about_me, transcript_retention, share_totals.")]
+    [InlineData("group,share_totals", "Form v2 doesn't ask about share_totals; it needs form v4 or later.")]
     public async Task BadScopes_Fail(string scopes, string message)
     {
         await SetUpAsync();
@@ -395,7 +443,7 @@ public sealed class ConsentCommandTests : IDisposable
         Assert.Equal(1, missing.ExitCode);
         Assert.Contains("File not found", missing.Error, StringComparison.Ordinal);
         Assert.Equal(1, template.ExitCode);
-        Assert.Contains("Unknown form template 'v9'. Available: v1, v2, v3", template.Error, StringComparison.Ordinal);
+        Assert.Contains("Unknown form template 'v9'. Available: v1, v2, v3, v4", template.Error, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(temp.Path, "consent-files")));
     }
 
@@ -416,7 +464,7 @@ public sealed class ConsentCommandTests : IDisposable
         Assert.All(runs, run =>
         {
             Assert.Equal(1, run.ExitCode);
-            Assert.Contains("with --template (available: v1, v2, v3)", run.Error, StringComparison.Ordinal);
+            Assert.Contains("with --template (available: v1, v2, v3, v4)", run.Error, StringComparison.Ordinal);
         });
         Assert.Contains("P1 (Sarah Chen)  none  no consent recorded", (await ListAsync()).Output, StringComparison.Ordinal);
     }

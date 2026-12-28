@@ -10,7 +10,7 @@ turn-taking) and produces reports with trends and suggestions for coaches.
 - `docs/plan.md` – short checklist; the current milestone is the one marked `(current)`.
 - `docs/guide/` – user and developer docs (get-started, install, coach-guide, developer-guide). The intended-use
   sentence is `MarkdownReport.IntendedUse` (report footer, `--help`, `trend person`), repeated in README, coach guide
-  and consent v3: change them together.
+  and consent v4: change them together.
 - `docs/adr/` – decisions already made; don't relitigate them without a new ADR. ADR 0015: formerly ConvoLens.
 
 ## Stack
@@ -48,7 +48,8 @@ turn-taking) and produces reports with trends and suggestions for coaches.
 - Consent records: `... -- consent new|record|verbal|withdraw|list --person <P3|name> --team <team>`
   (append-only, newest record counts; forms come from `consent-templates/v<n>.md`, never edited once used (one exception before any signer: the rename, ADR 0015);
   `record`, `verbal` and `attest` need `--template v<n>`, the wording signed or used, with no default. The MCP server shows only
-  people whose newest record is on v2 or later; v3, the current form, is a sample with Art. 13 blanks).
+  people whose newest record is on v2 or later, and `ask` only on v4 or later (`ConsentFormVersion`, ADR 0020); v4, the current form,
+  is a sample with Art. 13 blanks. `share_totals` is accepted only on v4 or later, never by `attest`).
   `consent attest --team <team> --scopes … --source "…" --person <p>… --members-informed` records consent given
   outside Huddlefield for named people only; a person's own choice always wins (ADR 0008).
 - MCP server: `... -- mcp --team <team> [--db <path>]` serves the workspace over stdio until stdin closes (read-only,

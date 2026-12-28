@@ -102,6 +102,7 @@ public class SchemaTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
+    [InlineData(10)]
     public async Task DatabaseAtAnEarlierVersion_UpgradesAndKeepsItsData(int version)
     {
         using var temp = new TempDatabase();
@@ -247,9 +248,10 @@ public class SchemaTests
 
     [Theory]
     [InlineData("'role_profile'", null)]
+    [InlineData("'share_totals'", null)]
     [InlineData("'personality'", "CHECK")]
     [InlineData("'nope'", "CHECK")]
-    public async Task ConsentScope_AcceptsOnlyTheFiveScopes(string scope, string? constraint)
+    public async Task ConsentScope_AcceptsOnlyTheSixScopes(string scope, string? constraint)
     {
         using var temp = new TempDatabase();
         await using var database = await StoreDatabase.OpenAsync(temp.Path, Token);
@@ -267,6 +269,25 @@ public class SchemaTests
             var ex = await Assert.ThrowsAsync<SqliteException>(() => ExecuteAsync(database, insert));
             Assert.Contains(constraint, ex.Message, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task ConsentScopesStoredBeforeShareTotals_AreKeptAndGrantNothingNew()
+    {
+        using var temp = new TempDatabase();
+        await using (var old = await StoreDatabase.OpenAsync(temp.Path, [.. EmbeddedMigrations.Load().Take(10)], Token))
+        {
+            await SeedAsync(old);
+            await ExecuteAsync(old, InsertConsent + "('c1', 'w1', 'p1', 'verbal', '2026-10-21', 't', 'coach', NULL, NULL, NULL, 'Yes.')");
+            await ExecuteAsync(old, "INSERT INTO consent_scope (consent_id, scope) VALUES ('c1', 'group'), ('c1', 'pairs')");
+        }
+
+        await using var database = await StoreDatabase.OpenAsync(temp.Path, Token);
+
+        Assert.Equal(2, await CountAsync(database, "SELECT COUNT(*) FROM consent_scope WHERE consent_id = 'c1' AND scope IN ('group', 'pairs')"));
+        Assert.Equal(2, await CountAsync(database, "SELECT COUNT(*) FROM consent_scope"));
+        await ExecuteAsync(database, "DELETE FROM consent WHERE id = 'c1'");
+        Assert.Equal(0, await CountAsync(database, "SELECT COUNT(*) FROM consent_scope"));
     }
 
     [Fact]

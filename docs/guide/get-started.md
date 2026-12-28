@@ -63,7 +63,7 @@ For the practice team, record verbal consent to group patterns and conversation 
 ```powershell
 foreach ($p in "Dana Lee", "Sam Ortiz", "Priya Nair") {
   huddlefield consent verbal --person $p --team demo --scopes group,role_profile `
-    --statement "Practice run with invented speakers." --template v3 --db $db
+    --statement "Practice run with invented speakers." --template v4 --db $db
 }
 huddlefield consent list --team demo --db $db
 ```

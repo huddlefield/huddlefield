@@ -7,12 +7,12 @@ resources and a `debrief` prompt. It returns pseudonyms (P3) and numbers only, a
 
 > Which Claude plan: with real people's results, connect only a Claude app on a business plan (Claude Team or
 > Enterprise) or the API, both under Anthropic's commercial terms. A personal Free, Pro or Max plan is under consumer
-> terms, which the consent form doesn't cover (template v3 says so; [coach guide](guide/coach-guide.md)).
+> terms, which the consent form doesn't cover (template v4 says so; [coach guide](guide/coach-guide.md)).
 
-> Real people: only with consent on template v2 or later (v3, the current form, is recommended), which tells people that their stored numbers and codes
+> Real people: only with consent on template v2 or later (v4, the current form, is recommended), which tells people that their stored numbers and codes
 > reach the coach's Claude app and that a withdrawal can't recall what it already received. The server shows nobody
 > whose newest consent is on v1 or names no template (an older verbal or attested record): re-collect it with
-> `consent record`, `consent verbal` or `consent attest`, each with `--template v3` (v2 is still accepted); the template is
+> `consent record`, `consent verbal` or `consent attest`, each with `--template v4` (v2 is still accepted here; `huddlefield ask` needs v4, ADR 0020); the template is
 > required, so an old form or agreement can't pick up the new wording by default (ADR 0013, amended in M7 Step 0). A try-out store made before that step shows nobody: rebuild it with
 > `pwsh -NoProfile -File scripts/new-tryout-store.ps1 -Force`.
 

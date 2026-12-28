@@ -55,7 +55,7 @@ public static class ConsentCommand
             return 1;
         }
 
-        if (await ParseScopesAsync(scopes, error).ConfigureAwait(false) is not { } granted
+        if (await ParseScopesAsync(scopes, version, error).ConfigureAwait(false) is not { } granted
             || await DateOption.ParseAsync(date, error, WhenGiven).ConfigureAwait(false) is not { } givenOn
             || await StoreAccess.FullPathAsync(databasePath, error).ConfigureAwait(false) is not { } storePath)
         {
@@ -93,7 +93,7 @@ public static class ConsentCommand
         }
 
         if (await TemplateAsync(template, templatesRoot, error).ConfigureAwait(false) is not { } version
-            || await ParseScopesAsync(scopes, error).ConfigureAwait(false) is not { } granted
+            || await ParseScopesAsync(scopes, version, error).ConfigureAwait(false) is not { } granted
             || await DateOption.ParseAsync(date, error, WhenGiven).ConfigureAwait(false) is not { } givenOn)
         {
             return 1;
@@ -185,10 +185,20 @@ public static class ConsentCommand
         }
 
         if (await TemplateAsync(template, templatesRoot, error).ConfigureAwait(false) is not { } version
-            || await ParseScopesAsync(scopes, error).ConfigureAwait(false) is not { } granted
+            || await ParseScopesAsync(scopes, version, error).ConfigureAwait(false) is not { } granted
             || await DateOption.ParseAsync(date, error, WhenGiven).ConfigureAwait(false) is not { } givenOn
             || await StoreAccess.FullPathAsync(databasePath, error).ConfigureAwait(false) is not { } storePath)
         {
+            return 1;
+        }
+
+        // Form v4 promises that each person agreed to sharing themselves, and an outside agreement is often with the very
+        // people who would get the report (ADR 0020).
+        if (granted.Contains(ConsentScope.ShareTotals))
+        {
+            await error.WriteLineAsync(
+                $"An attestation can't cover {ConsentNames.Of(ConsentScope.ShareTotals)}: each person agrees to it themselves "
+                + "(consent record or consent verbal). Nothing was recorded.").ConfigureAwait(false);
             return 1;
         }
 
@@ -337,7 +347,7 @@ public static class ConsentCommand
             return await action(database, workspace, target).ConfigureAwait(false);
         }, cancellationToken);
 
-    private static async Task<IReadOnlySet<ConsentScope>?> ParseScopesAsync(string scopes, TextWriter error)
+    private static async Task<IReadOnlySet<ConsentScope>?> ParseScopesAsync(string scopes, string template, TextWriter error)
     {
         var names = (scopes ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var valid = $"Scopes: {string.Join(", ", ConsentNames.AllScopes)}.";
@@ -357,6 +367,15 @@ public static class ConsentCommand
             }
 
             parsed.Add(scope);
+        }
+
+        // An earlier form has no such tick box, so nobody can have agreed to it there (ADR 0020).
+        if (parsed.Contains(ConsentScope.ShareTotals) && !ConsentFormVersion.Covers(template, ConsentFormVersion.FirstCoveringSharedTotals))
+        {
+            await error.WriteLineAsync(
+                $"Form {template} doesn't ask about {ConsentNames.Of(ConsentScope.ShareTotals)}; it needs form v{ConsentFormVersion.FirstCoveringSharedTotals} or later.")
+                .ConfigureAwait(false);
+            return null;
         }
 
         return parsed;

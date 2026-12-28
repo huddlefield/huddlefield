@@ -358,6 +358,7 @@ Consent is per person, per workspace and per kind of analysis. It is recorded wi
 - `pairs`: pair analysis with other participants.
 - `suggestions_about_me`: suggestions that name them specifically.
 - `transcript_retention`: their words kept for the retention window rather than deleted immediately.
+- `share_totals`: their meetings included in team averages the coach gives to others, such as management. Only on form v4 or later, which names who gets them (ADR 0020).
 
 **How it's collected:**
 
@@ -387,7 +388,7 @@ Consent is per person, per workspace and per kind of analysis. It is recorded wi
 - **Changed wording:** when the consent template changes materially, existing consents are marked for re-confirmation.
   Signed, verbal and attested records store the template whose wording was signed, read out or referred to
   (`--template`, required: no default, so an old form or agreement can't pick up newer wording). Template v2 (M7 Step 0) adds the coach's Claude app: the MCP server grants nothing for a record before v2,
-  while `analyze` still honours it (ADR 0013).
+  while `analyze` still honours it (ADR 0013). Template v4 (M8 Step 6c, ADR 0020) says who sees results and describes `huddlefield ask`, which shows only what people agreed to on v4 or later.
 
 Alberta's PIPA, federal PIPEDA and GDPR in the EU all expect meaningful, informed consent. The exact wording and process should be reviewed by a privacy lawyer before any paid launch.
 
@@ -451,7 +452,7 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
   - `run_lens` is not offered: it is paid, and the transcript would skip the CLI's identity and consent steps. Adding it needs an ADR 0013 amendment.
 - **What a result may hold:** people as workspace pseudonyms only (P3), and arguments accept pseudonyms only. The format is checked before any lookup, so a name gets `invalid_input` without being echoed. An unknown pseudonym and one whose consent doesn't cover the call get the same `not_found`, so a caller can't tell whether someone exists or what they chose. Sessions appear as an opaque id, `held_on` and counts. A result never holds the source file name, transcript hash, display names, aliases, org positions, consent source text, utterance text or the pseudonym map. The store keeps no utterance text, so a text opt-in waits until transcripts are retained.
 - **Consent per call:** each call reads every person's newest consent.
-  - Every tool treats a person as granting nothing unless their newest consent is on template v2 or later (M7 Step 0).
+  - Every tool treats a person as granting nothing unless their newest consent is on template v2 or later (M7 Step 0), or v4 or later when the client is `huddlefield ask` (ADR 0020).
   - A session's metrics are returned only when every person counted in it is still stored and grants `group`. Otherwise the whole session is withheld with category `consent`, because a hidden share is 100 % minus the others.
   - A finding is returned only when every one of its participants grants the lens's `consent_scope`, both the one its run was stored under (`lens_run.consent_scope`, migration 0009) and today's `lens.json` value, so a scope change never widens what is shown. A run stored before 0009 is checked on today's value alone (M7 Step 0b).
   - Patterns need `group` from everyone in them.
