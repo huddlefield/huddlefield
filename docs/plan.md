@@ -264,9 +264,10 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
       - [x] The decision and the name rules (`QuestionNames` in Privacy; same cases as `names.py`)
       - [x] The command: tool loop in Llm, $1.00 cap in code, confirmation and follow-ups, a free `--check-only` in CI
       - [x] Compared on three practice questions (same findings, a third of the cost): releases ship only `ask`; guides updated
-    - [ ] A totals-only report to share with management, and consent wording on who sees results (ADR 0020)
+    - [x] A totals-only report to share with management, and consent wording on who sees results (ADR 0020)
       - [x] Form v4: who sees results, `huddlefield ask`, and the `share_totals` scope (migration 0011); `ask` needs v4
-      - [ ] The report: `huddlefield totals`, averages over 3 or more meetings of 5 or more people
+      - [x] The report: `huddlefield totals`, averages over 3 or more meetings of 5 or more people; rates per 10 minutes of
+        real meeting length (migration 0012: meetings stored before it need `analyze` again)
   - [ ] 6d: nuget.org trusted publishing, build provenance attestations
   - [ ] 6e: huddlefield.ai: a site generator and the guides
   - [ ] 6f: close M8 and push the first public tag. The org repo has no `v0.7.0` tag, so review `v0.7.0..main` against

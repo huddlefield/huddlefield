@@ -21,7 +21,7 @@ public class SchemaTests
         { "consent_scope", ["consent_id", "scope"] },
         {
             "session",
-            ["id", "workspace_id", "transcript_sha256", "source", "held_on", "analyzed_at", "total_speaking_seconds", "total_words", "people"]
+            ["id", "workspace_id", "transcript_sha256", "source", "held_on", "analyzed_at", "total_speaking_seconds", "total_words", "people", "length_seconds"]
         },
         {
             "person_session",
@@ -103,6 +103,7 @@ public class SchemaTests
     [InlineData(8)]
     [InlineData(9)]
     [InlineData(10)]
+    [InlineData(11)]
     public async Task DatabaseAtAnEarlierVersion_UpgradesAndKeepsItsData(int version)
     {
         using var temp = new TempDatabase();
@@ -120,6 +121,7 @@ public class SchemaTests
         Assert.NotEmpty(await ColumnsAsync(database, "detected_pattern_participant"));
         Assert.NotEmpty(await ColumnsAsync(database, "suggestion_participant"));
         Assert.Contains("people", await ColumnsAsync(database, "session"));
+        Assert.Contains("length_seconds", await ColumnsAsync(database, "session"));
         Assert.Contains("pattern_lenses", await ColumnsAsync(database, "suggestion"));
         Assert.Contains("consent_scope", await ColumnsAsync(database, "lens_run"));
         Assert.Equal(version >= 1 ? 2 : 0, await CountAsync(database, "SELECT COUNT(*) FROM workspace"));
@@ -288,6 +290,21 @@ public class SchemaTests
         Assert.Equal(2, await CountAsync(database, "SELECT COUNT(*) FROM consent_scope"));
         await ExecuteAsync(database, "DELETE FROM consent WHERE id = 'c1'");
         Assert.Equal(0, await CountAsync(database, "SELECT COUNT(*) FROM consent_scope"));
+    }
+
+    [Fact]
+    public async Task SessionsStoredBeforeLengths_AreKeptWithAnUnknownLength()
+    {
+        using var temp = new TempDatabase();
+        await using (var old = await StoreDatabase.OpenAsync(temp.Path, [.. EmbeddedMigrations.Load().Take(11)], Token))
+        {
+            await SeedSessionAsync(old);
+        }
+
+        await using var database = await StoreDatabase.OpenAsync(temp.Path, Token);
+
+        Assert.Equal(1, await CountAsync(database, "SELECT COUNT(*) FROM session WHERE id = 's1' AND total_words = 40 AND length_seconds IS NULL"));
+        Assert.Equal(2, await CountAsync(database, "SELECT COUNT(*) FROM person_session"));
     }
 
     [Fact]
@@ -580,6 +597,7 @@ public class SchemaTests
     [InlineData("INSERT INTO suggestion (id, session_id, workspace_id, person_id, entry_id, entry_version, remedies, evidence, selection_version, model, created_at) VALUES ('g2', 's1', 'w2', NULL, 'e', 1, 'r', 'u0001', 1, 'm', 't')", "FOREIGN KEY")]
     [InlineData("INSERT INTO suggestion (id, session_id, workspace_id, person_id, entry_id, entry_version, remedies, evidence, selection_version, model, created_at) VALUES ('g2', 's1', 'w1', 'p2', 'e', 1, 'r', 'u0001', 1, 'm', 't')", "FOREIGN KEY")]
     [InlineData("UPDATE session SET people = 0 WHERE id = 's1'", "CHECK")]
+    [InlineData("UPDATE session SET length_seconds = -1 WHERE id = 's1'", "CHECK")]
     [InlineData("UPDATE suggestion SET status = 'done' WHERE id = 'g1'", "CHECK")]
     [InlineData("UPDATE suggestion SET entry_version = 0 WHERE id = 'g1'", "CHECK")]
     [InlineData("INSERT INTO suggestion_participant (suggestion_id, workspace_id, person_id) VALUES ('g1', 'w2', 'p2')", "FOREIGN KEY")]

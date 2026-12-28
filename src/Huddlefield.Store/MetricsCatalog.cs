@@ -4,13 +4,13 @@ using Microsoft.Data.Sqlite;
 namespace Huddlefield.Store;
 
 /// <summary>
-/// Reads stored turn-taking numbers for the MCP server (ADR 0013): ids, pseudonyms and numbers only. No query here
+/// Reads stored turn-taking numbers for the MCP server (ADR 0013) and the team averages report (ADR 0020): ids, pseudonyms and numbers only. No query here
 /// selects a display name, alias, file name or hash, and none takes a name as input.
 /// </summary>
 public static class MetricsCatalog
 {
     private const string SessionColumns =
-        "session.id, session.held_on, session.people, session.total_speaking_seconds, session.total_words";
+        "session.id, session.held_on, session.people, session.total_speaking_seconds, session.total_words, session.length_seconds";
 
     private const string RowColumns =
         "person_session.session_id, person_session.person_id, person.pseudonym_number, person_session.speaking_seconds, "
@@ -86,6 +86,28 @@ public static class MetricsCatalog
         return (personId, sessions);
     }
 
+    /// <summary>
+    /// Every session of <paramref name="workspace"/> held from <paramref name="from"/> to <paramref name="to"/>, both
+    /// included, oldest first, each with everyone's rows. The caller checks consent before it uses any of them.
+    /// </summary>
+    public static async Task<IReadOnlyList<SessionMetrics>> PeriodAsync(
+        StoreDatabase database, Workspace workspace, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(workspace);
+        (string, object?)[] parameters = [("$workspace", workspace.Id.ToString("D")), .. SqlCommands.HeldOnParameters(from, to)];
+
+        using var snapshot = database.Connection.BeginTransaction(deferred: true);
+        var sessions = await ReadSessionsAsync(database, snapshot,
+            "SELECT " + SessionColumns + " FROM session WHERE session.workspace_id = $workspace AND " + SqlCommands.HeldOnFilter
+            + " ORDER BY session.held_on, session.analyzed_at, session.id",
+            RowJoin + "JOIN session ON session.workspace_id = person_session.workspace_id AND session.id = person_session.session_id "
+            + "WHERE person_session.workspace_id = $workspace AND " + SqlCommands.HeldOnFilter,
+            parameters, cancellationToken).ConfigureAwait(false);
+        snapshot.Commit();
+        return sessions;
+    }
+
     // Sessions in the order of sessionSql, each with its rows from rowSql in pseudonym order.
     private static async Task<List<SessionMetrics>> ReadSessionsAsync(
         StoreDatabase database, SqliteTransaction snapshot, string sessionSql, string rowSql,
@@ -131,6 +153,7 @@ public static class MetricsCatalog
                     reader.IsDBNull(2) ? null : reader.GetInt32(2),
                     reader.GetDouble(3),
                     reader.GetInt32(4),
+                    SqlCommands.NullableDouble(reader, 5),
                     rows.TryGetValue(id, out var found) ? found : []));
             }
         }

@@ -207,6 +207,26 @@ jobs:
           $icuExit = $LASTEXITCODE
           Remove-Item Env:DOTNET_SYSTEM_GLOBALIZATION_INVARIANT
           if ($icuExit -ne 1 -or -not ($icuError -match "can't match or redact accented names")) { throw "analyze ran without ICU. Output:`n$($icuError -join "`n")" }
+          # totals (ADR 0020): refused below 3 meetings, then a report from three invented 5-person meetings. Its own team,
+          # because the MCP smoke test below counts demo's sessions. The report is stdout; notes for the coach are stderr.
+          $five = 'Ana Lopez', 'Ben Osei', 'Cara Lind', 'Dev Rao', 'Eli Stone'
+          Invoke-Huddlefield workspace init five | Out-Null
+          foreach ($speaker in $five) {
+            Invoke-Huddlefield people new $speaker --team five | Out-Null
+            Invoke-Huddlefield consent verbal --person $speaker --team five --scopes 'group,share_totals' --statement 'Invented speaker.' --template v4 | Out-Null
+          }
+          foreach ($day in 1..3) {
+            $cues = foreach ($i in 0..4) { "00:0$($i * 2):00.000 --> 00:0$($i * 2 + 1):30.000`n<v $($five[$i])>Is this update $day ready?`n" }
+            $vtt = Join-Path $env:RUNNER_TEMP "five-$day.vtt"
+            Set-Content -LiteralPath $vtt -Value "WEBVTT`n`n$($cues -join "`n")"
+            Invoke-Huddlefield analyze $vtt --team five --date "2026-10-0$day" | Out-Null
+          }
+          $early = dotnet run --project src/Huddlefield.Cli -c Release --no-build -- totals --team five --from 2026-10-01 --to 2026-10-02 --db $db 2>&1
+          if ($LASTEXITCODE -ne 1 -or -not ($early -match 'No report: it needs at least 3 meetings')) { throw "totals did not refuse two meetings. Output:`n$($early -join "`n")" }
+          $totals = Invoke-Huddlefield totals --team five --from 2026-10-01 --to 2026-10-31 2>$null
+          # 0:00 to 9:30 is 10 minutes rounded; 5 turns in 9.5 minutes is 5.3 per 10.
+          if (-not ($totals -match '^\| Meeting length \| 10 min \|$') -or -not ($totals -match '^\| Turns per 10 minutes \| 5\.3 \|$')) { throw "Unexpected totals. Output:`n$($totals -join "`n")" }
+          if ($totals -match "$($five -join '|')|\bP\d|2026-10-0[23]|For you only") { throw "The shared report holds more than averages. Output:`n$($totals -join "`n")" }
           # analyze exits 0 when stored, 1 on bad input, consent or store errors or a lens failure to fix first, 2 when
           # a lens's API call failed for a reason a later run can get past (needs the API, so AnalyzeCommandTests
           # covers it; Invoke-Huddlefield above already fails on anything but 0).

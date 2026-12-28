@@ -229,6 +229,21 @@ trendPersonCommand.SetAction((parseResult, cancellationToken) => TrendCommand.Pe
     Console.Out, Console.Error, cancellationToken));
 var trend = new Command("trend", "Trends across stored sessions, computed from stored numbers (never by a model).") { trendPersonCommand };
 
+var totalsTeam = WorkspaceOption();
+var totalsFrom = new Option<string>("--from") { Description = "First day of the period (yyyy-mm-dd).", Required = true };
+var totalsTo = new Option<string>("--to") { Description = "Last day of the period (yyyy-mm-dd).", Required = true };
+var totals = new Command(
+    "totals",
+    "Print team averages you may share, for example with management: no names and no meeting dates. Needs 3 or more meetings of 5 or more people who all agreed to share_totals. What was left out, and why, is shown to you separately (stderr).")
+{
+    totalsTeam,
+    totalsFrom,
+    totalsTo,
+};
+totals.SetAction((parseResult, cancellationToken) => TotalsCommand.RunAsync(
+    parseResult.GetValue(totalsTeam)!, parseResult.GetValue(totalsFrom)!, parseResult.GetValue(totalsTo)!, parseResult.GetValue(databaseOption)!,
+    Console.Out, Console.Error, cancellationToken));
+
 var mcpTeam = WorkspaceOption();
 var mcp = new Command(
     "mcp",
@@ -289,6 +304,6 @@ ask.SetAction((parseResult, cancellationToken) =>
 
 var root = new RootCommand(
     "Huddlefield: conversation analysis for coaches. " + MarkdownReport.IntendedUse
-    + " Lenses, suggestions and questions (ask) use Claude, by Anthropic; Huddlefield is not affiliated with or endorsed by Anthropic.") { analyze, workspace, people, consent, trend, ask, mcp };
+    + " Lenses, suggestions and questions (ask) use Claude, by Anthropic; Huddlefield is not affiliated with or endorsed by Anthropic.") { analyze, workspace, people, consent, trend, totals, ask, mcp };
 root.Options.Add(databaseOption);
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

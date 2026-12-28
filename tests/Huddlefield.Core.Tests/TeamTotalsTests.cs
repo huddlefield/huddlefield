@@ -37,6 +37,16 @@ public class TeamTotalsTests
     }
 
     [Fact]
+    public void ThreeMeetingsOnTwoDays_GiveNoAverages()
+    {
+        // Copies of one transcript are stored as separate meetings with the same date.
+        var result = TeamTotals.Calculate([Meeting(1), Meeting(1), Meeting(2)], Consents());
+
+        Assert.Null(result.Averages);
+        Assert.Equal(3, result.Counted.Count);
+    }
+
+    [Fact]
     public void ALongMeeting_WeighsMoreThanAShortOne()
     {
         // 10 + 10 + 40 minutes; 10 + 10 + 160 turns. The mean of the three rates would be 20.

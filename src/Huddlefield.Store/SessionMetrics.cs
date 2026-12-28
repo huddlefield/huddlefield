@@ -8,6 +8,8 @@ namespace Huddlefield.Store;
 /// <param name="People">The head count its shares were divided over (migration 0008); null for no speakers.</param>
 /// <param name="TotalSpeakingSeconds">Everyone's speaking time, kept as a team total after a withdrawal.</param>
 /// <param name="TotalWords">Everyone's words, likewise.</param>
+/// <param name="LengthSeconds">The meeting's length, pauses included (migration 0012); null when unknown. Read by the team
+/// averages report only, no MCP tool returns it.</param>
 /// <param name="Rows">The people still stored for it, in pseudonym order. Fewer than <paramref name="People"/> means
 /// someone withdrew since.</param>
 public sealed record SessionMetrics(
@@ -16,6 +18,7 @@ public sealed record SessionMetrics(
     int? People,
     double TotalSpeakingSeconds,
     int TotalWords,
+    double? LengthSeconds,
     IReadOnlyList<MetricsRow> Rows)
 {
     /// <summary>

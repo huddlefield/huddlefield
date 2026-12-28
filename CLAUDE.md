@@ -52,6 +52,8 @@ turn-taking) and produces reports with trends and suggestions for coaches.
   is a sample with Art. 13 blanks. `share_totals` is accepted only on v4 or later, never by `attest`).
   `consent attest --team <team> --scopes … --source "…" --person <p>… --members-informed` records consent given
   outside Huddlefield for named people only; a person's own choice always wins (ADR 0008).
+- Team averages to share: `... -- totals --team <team> --from <yyyy-mm-dd> --to <yyyy-mm-dd>` (free; ADR 0020; `TeamTotals` in
+  Core holds the rules). Stdout is only the shareable report; notes for the coach go to stderr. Never move them to stdout.
 - MCP server: `... -- mcp --team <team> [--db <path>]` serves the workspace over stdio until stdin closes (read-only,
   pseudonyms only, free; stdout is the protocol, problems go to stderr). Tools: `list_sessions`,
   `get_session_metrics`, `get_findings`, `compare_sessions`. Resources `lens://<id>` (what a lens's codes mean) and

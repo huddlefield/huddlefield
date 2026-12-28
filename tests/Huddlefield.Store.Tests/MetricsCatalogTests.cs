@@ -37,7 +37,7 @@ public sealed class MetricsCatalogTests : IAsyncLifetime
         var turnTaking = new TurnTakingResult(
             100, 50,
             [.. people.Select((p, i) => new ParticipantTurnTaking($"s{i}", 100.0 / people.Length, 1.0 / people.Length, 50 / people.Length, 1.0 / people.Length, i + 1, i, 0, i * 2))],
-            []);
+            [], LengthSeconds: 120);
         var session = new SessionToStore(
             $"sha-{workspace.Name}-{day}", $"meeting-{day}.vtt", DateOnly.Parse(day, CultureInfo.InvariantCulture), turnTaking,
             people.Select((p, i) => ($"s{i}", p.Id)).ToDictionary(x => x.Item1, x => x.Item2), new HashSet<string>(), []);
@@ -85,6 +85,33 @@ public sealed class MetricsCatalogTests : IAsyncLifetime
         Assert.Equal([earlier, later], series.Value.Sessions.Select(s => s.Id));
         Assert.Equal(["P1", "P2"], series.Value.Sessions[1].Rows.Select(r => r.Pseudonym));
         Assert.DoesNotContain(outside, series.Value.Sessions.Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task Period_ReturnsTheWorkspacesSessionsOldestFirstWithLengthAndRows()
+    {
+        var later = await SaveAsync(alpha, "2026-10-08", sarah, tom);
+        var earlier = await SaveAsync(alpha, "2026-10-01", sarah);
+        await SaveAsync(alpha, "2026-10-09", sarah);
+        await SaveAsync(beta, "2026-10-05", omar);
+
+        var sessions = await MetricsCatalog.PeriodAsync(database, alpha, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 8), Token);
+
+        Assert.Equal([earlier, later], sessions.Select(s => s.Id));
+        Assert.Equal(120, sessions[1].LengthSeconds);
+        Assert.Equal(["P1", "P2"], sessions[1].Rows.Select(r => r.Pseudonym));
+    }
+
+    [Fact]
+    public async Task AnalyzingAgain_FillsInALengthThatWasNotStored()
+    {
+        var id = await SaveAsync(alpha, "2026-10-01", sarah);
+        await ExecuteAsync("UPDATE session SET length_seconds = NULL WHERE id = $id", ("$id", id.ToString("D")));
+        Assert.Null((await MetricsCatalog.ReadAsync(database, alpha, id, Token))!.LengthSeconds);
+
+        Assert.Equal(id, await SaveAsync(alpha, "2026-10-01", sarah));
+
+        Assert.Equal(120, (await MetricsCatalog.ReadAsync(database, alpha, id, Token))!.LengthSeconds);
     }
 
     [Fact]
@@ -167,14 +194,21 @@ public sealed class MetricsCatalogTests : IAsyncLifetime
     }
 
     // Stands in for migration 0008's backfill: people set to the rows left at upgrade.
-    private async Task SetPeopleAsync(Guid session, int people)
+    private Task SetPeopleAsync(Guid session, int people) =>
+        ExecuteAsync("UPDATE session SET people = $people WHERE id = $id", ("$people", people), ("$id", session.ToString("D")));
+
+    // Changes one row behind the store's back.
+    private async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={temp.Path};Pooling=False");
         await connection.OpenAsync(Token);
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE session SET people = $people WHERE id = $id";
-        command.Parameters.AddWithValue("$people", people);
-        command.Parameters.AddWithValue("$id", session.ToString("D"));
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
         Assert.Equal(1, await command.ExecuteNonQueryAsync(Token));
     }
 }

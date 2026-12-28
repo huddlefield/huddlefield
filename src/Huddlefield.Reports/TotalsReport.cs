@@ -11,7 +11,7 @@ namespace Huddlefield.Reports;
 public static class TotalsReport
 {
     /// <param name="team">The team's name.</param>
-    /// <param name="from">First day of the period, as the coach gave it; never a meeting's date.</param>
+    /// <param name="from">First day of the period, as the coach gave it; not taken from the meetings.</param>
     /// <param name="to">Last day of the period, likewise.</param>
     /// <param name="averages">The averages.</param>
     public static string Render(string team, DateOnly from, DateOnly to, TeamAverages averages)

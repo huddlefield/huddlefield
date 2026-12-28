@@ -10,7 +10,10 @@ public static class TeamTotals
     /// <summary>The fewest people who must have spoken in a meeting.</summary>
     public const int MinimumPeople = 5;
 
-    /// <summary>The fewest meetings a report may cover.</summary>
+    /// <summary>
+    /// The fewest meetings a report may cover, each on a different day. Days, because an edited or re-exported transcript
+    /// is stored as another meeting, and copies of one meeting must not make up the minimum.
+    /// </summary>
     public const int MinimumMeetings = 3;
 
     /// <param name="meetings">Every stored meeting in the period.</param>
@@ -61,7 +64,7 @@ public static class TeamTotals
         }
 
         return new TeamTotalsResult(
-            counted.Count >= MinimumMeetings ? Average(counted) : null, [.. counted.Select(m => m.HeldOn)], leftOut);
+            counted.Select(m => m.HeldOn).Distinct().Count() >= MinimumMeetings ? Average(counted) : null, [.. counted.Select(m => m.HeldOn)], leftOut);
     }
 
     // The person's own choice on a form that asks about sharing; a coach can't attest it. Group too: that is the
