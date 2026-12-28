@@ -1,7 +1,6 @@
 ---
 name: new-migration
 description: Add the next numbered SQL migration to Huddlefield.Store and extend the migration tests.
-disable-model-invocation: true
 argument-hint: "[short_name] [what it changes]"
 arguments: [short_name, change]
 ---

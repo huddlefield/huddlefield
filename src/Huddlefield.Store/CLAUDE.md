@@ -17,7 +17,7 @@ with records and never open a connection.
   `schema_version`, and a number already recorded is skipped.
 - **Never edit, rename or delete a migration that is on `main`.** A fix is a new migration. A local
   hook blocks Claude's edits to such a file (best effort); CI blocks edits, renames and deletes.
-- Create migrations with the `new-migration` skill (the user runs `/new-migration`).
+- Create migrations with the `new-migration` skill (Claude may start it too).
 - Each migration only adds or changes schema in ways existing data survives; say in its header
   comment what it changes and why.
 
