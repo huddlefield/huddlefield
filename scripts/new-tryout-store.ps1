@@ -44,7 +44,7 @@ try {
     $statement = 'Synthetic sample speaker for the MCP try-out.'
     foreach ($person in 'Dana Lee', 'Sam Ortiz', 'Priya Nair', 'Kai Moreno', 'Lee Park') {
         Invoke-Huddlefield people new $person --team $team | Out-Null
-        Invoke-Huddlefield consent verbal --person $person --team $team --scopes 'group,role_profile' --statement $statement --template v3 | Out-Null
+        Invoke-Huddlefield consent verbal --person $person --team $team --scopes 'group,role_profile' --statement $statement --template v4 | Out-Null
     }
 
     $lensArgs = @($Lens | ForEach-Object { '--lens', $_ })
@@ -62,7 +62,7 @@ try {
     }
 
     # Consent changes after analysis: the MCP server reads consent per call, so these hide data already stored.
-    Invoke-Huddlefield consent verbal --person 'Kai Moreno' --team $team --scopes group --statement $statement --template v3 | Out-Null
+    Invoke-Huddlefield consent verbal --person 'Kai Moreno' --team $team --scopes group --statement $statement --template v4 | Out-Null
     Write-Host "Kai Moreno narrowed consent to group: an anon label in the 2026-10-08 meeting, and Kai's findings are hidden."
     Invoke-Huddlefield consent withdraw --person 'Lee Park' --team $team | Out-Null
     Write-Host "Lee Park withdrew: the 2026-10-15 meeting's metrics are now withheld from Claude."

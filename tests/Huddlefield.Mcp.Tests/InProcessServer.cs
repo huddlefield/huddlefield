@@ -32,7 +32,8 @@ internal sealed class InProcessServer : IAsyncDisposable
     /// <param name="lensScopes">Lenses by id and scope, without prompts (so without resources) and without the playbook
     /// (its entries name shipped lenses, a set the CLI's loader would refuse otherwise); null for the shipped lenses and playbook.</param>
     public static async Task<InProcessServer> StartAsync(
-        string databasePath, string team, CancellationToken cancellationToken, IReadOnlyDictionary<string, ConsentScope>? lensScopes = null)
+        string databasePath, string team, CancellationToken cancellationToken, IReadOnlyDictionary<string, ConsentScope>? lensScopes = null,
+        int firstConsentForm = ConsentFormVersion.FirstCoveringClaudeApp)
     {
         var lenses = lensScopes is null
             ? ShippedLensDefinitions
@@ -40,7 +41,7 @@ internal sealed class InProcessServer : IAsyncDisposable
         var playbook = lensScopes is null ? ShippedPlaybook : [];
         var server = new InProcessServer();
         server.running = HuddlefieldServer.RunAsync(
-            databasePath, team, lenses, playbook, server.clientToServer.Reader.AsStream(), server.serverToClient.Writer.AsStream(), server.stop.Token);
+            databasePath, team, lenses, playbook, firstConsentForm, server.clientToServer.Reader.AsStream(), server.serverToClient.Writer.AsStream(), server.stop.Token);
         try
         {
             server.Client = await McpClient.CreateAsync(

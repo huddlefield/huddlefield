@@ -46,9 +46,11 @@ public static class HuddlefieldServer
     /// <c>get_findings</c> shows; findings and patterns of a lens not here are never shown (fail closed). A lens whose
     /// prompt has a codes section is also served as <c>lens://&lt;id&gt;</c>.</param>
     /// <param name="playbook">The shipped playbook entries, served as <c>playbook://&lt;id&gt;</c>; empty for none.</param>
+    /// <param name="firstConsentForm">The first consent form that describes the client being served
+    /// (<see cref="ConsentFormVersion"/>); records on an earlier one grant nothing.</param>
     public static async Task RunAsync(
         string databasePath, string team, IReadOnlyList<LensDefinition> lenses, IReadOnlyList<PlaybookEntry> playbook,
-        Stream input, Stream output, CancellationToken cancellationToken)
+        int firstConsentForm, Stream input, Stream output, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(team);
@@ -60,7 +62,7 @@ public static class HuddlefieldServer
         // No logging: SDK log lines can carry arguments, and stdout is the protocol.
         var transport = new StreamServerTransport(input, output, Name, NullLoggerFactory.Instance);
         await using var server = McpServer.Create(
-            transport, Options(new WorkspaceReader(databasePath, team), lenses, playbook), NullLoggerFactory.Instance);
+            transport, Options(new WorkspaceReader(databasePath, team, firstConsentForm), lenses, playbook), NullLoggerFactory.Instance);
         await server.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 

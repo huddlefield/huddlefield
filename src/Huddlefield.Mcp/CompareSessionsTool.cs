@@ -74,7 +74,7 @@ internal static class CompareSessionsTool
         var (series, consents) = await reader.ReadAsync(
             async (database, workspace) => (
                 await MetricsCatalog.PersonSeriesAsync(database, workspace, number, from, to, cancellationToken).ConfigureAwait(false),
-                await Consents.ReadAsync(database, workspace, cancellationToken).ConfigureAwait(false)),
+                await Consents.ReadAsync(database, workspace, reader.FirstForm, cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
 
         // Unknown and not consenting are one answer, so a caller can't tell whether someone exists or what they chose.

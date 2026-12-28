@@ -18,22 +18,23 @@ internal static class ConsentedStore
 
     /// <summary>Creates <paramref name="team"/> in <paramref name="databasePath"/> with consented people for <paramref name="labels"/>.</summary>
     public static async Task CreateAsync(
-        string databasePath, string team, IEnumerable<string> labels, CancellationToken cancellationToken, string scopes = DefaultScopes)
+        string databasePath, string team, IEnumerable<string> labels, CancellationToken cancellationToken, string scopes = DefaultScopes, string template = "v4")
     {
         await RunAsync((o, e) => WorkspaceCommand.InitAsync(team, databasePath, o, e, cancellationToken));
         foreach (var label in labels)
         {
-            await AddAsync(databasePath, team, label, cancellationToken, scopes: scopes);
+            await AddAsync(databasePath, team, label, cancellationToken, scopes: scopes, template: template);
         }
     }
 
     /// <summary>Adds one person with consent to an existing workspace.</summary>
     public static async Task AddAsync(
-        string databasePath, string team, string label, CancellationToken cancellationToken, string? name = null, string scopes = DefaultScopes)
+        string databasePath, string team, string label, CancellationToken cancellationToken, string? name = null, string scopes = DefaultScopes,
+        string template = "v4")
     {
         await RunAsync((o, e) => PeopleCommand.NewAsync(team, label, name, databasePath, o, e, cancellationToken));
         await RunAsync((o, e) => ConsentCommand.VerbalAsync(
-            team, name ?? label, scopes, "Fine by me.", GivenOn, "v2", ConsentCommandTests.TemplatesRoot, databasePath, o, e, cancellationToken));
+            team, name ?? label, scopes, "Fine by me.", GivenOn, template, ConsentCommandTests.TemplatesRoot, databasePath, o, e, cancellationToken));
     }
 
     private static async Task RunAsync(Func<TextWriter, TextWriter, Task<int>> command)

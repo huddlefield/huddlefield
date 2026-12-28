@@ -8,6 +8,7 @@ public class ConsentNamesTests
     [InlineData(ConsentScope.Pairs, "pairs")]
     [InlineData(ConsentScope.SuggestionsAboutMe, "suggestions_about_me")]
     [InlineData(ConsentScope.TranscriptRetention, "transcript_retention")]
+    [InlineData(ConsentScope.ShareTotals, "share_totals")]
     public void Scope_RoundTripsThroughItsName(ConsentScope scope, string name)
     {
         Assert.Equal(name, ConsentNames.Of(scope));
@@ -49,5 +50,5 @@ public class ConsentNamesTests
 
     [Fact]
     public void AllScopeNames_AreListedInOrder() =>
-        Assert.Equal(["group", "role_profile", "pairs", "suggestions_about_me", "transcript_retention"], ConsentNames.AllScopes);
+        Assert.Equal(["group", "role_profile", "pairs", "suggestions_about_me", "transcript_retention", "share_totals"], ConsentNames.AllScopes);
 }

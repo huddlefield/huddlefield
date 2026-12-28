@@ -45,7 +45,7 @@ try {
   $store = Join-Path $toolPath '.store'
   $shipped = @(Get-ChildItem $store -Recurse -File)
   foreach ($file in 'lenses/action-modes/lens.json', 'lenses/models.json', 'synthesis/synthesis.json', 'playbook/entry.schema.json',
-    'playbook/selection/selection.json', 'consent-templates/v3.md', 'LICENSE', 'NOTICE',
+    'playbook/selection/selection.json', 'consent-templates/v4.md', 'LICENSE', 'NOTICE',
     'THIRD-PARTY-NOTICES.md', 'third-party/Apache-2.0.txt') {
     $suffix = '/' + $file
     if (-not ($shipped | Where-Object { $_.FullName.Replace('\', '/').EndsWith($suffix) })) { throw "The installed tool lacks $file." }

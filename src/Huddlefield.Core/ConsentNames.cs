@@ -13,6 +13,7 @@ public static class ConsentNames
         [ConsentScope.Pairs] = "pairs",
         [ConsentScope.SuggestionsAboutMe] = "suggestions_about_me",
         [ConsentScope.TranscriptRetention] = "transcript_retention",
+        [ConsentScope.ShareTotals] = "share_totals",
     };
 
     private static readonly Dictionary<ConsentMethod, string> Methods = new()

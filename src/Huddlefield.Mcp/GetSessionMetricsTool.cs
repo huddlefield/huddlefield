@@ -58,7 +58,7 @@ internal static class GetSessionMetricsTool
         var (session, consents) = await reader.ReadAsync(
             async (database, workspace) => (
                 await MetricsCatalog.ReadAsync(database, workspace, sessionId, cancellationToken).ConfigureAwait(false),
-                await Consents.ReadAsync(database, workspace, cancellationToken).ConfigureAwait(false)),
+                await Consents.ReadAsync(database, workspace, reader.FirstForm, cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
 
         if (session is null)

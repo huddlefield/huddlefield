@@ -215,3 +215,6 @@ coded exchanges and these tools' results. The rules of the two 2026-12-25 amendm
 differences: names and consent are read from the store instead of from `people list` and `consent list`, and the tool
 boundary is the list of tools each call is given plus a check in the loop, instead of the Agent SDK's hook; and the server shares its process with
 the API key and the names (ADR 0019 says why that is accepted).
+
+**Amended (2026-12-27, M8, second):** The consent form a record must be on depends on the client: v2 or later for a Claude
+app, v4 or later for `huddlefield ask`, which earlier forms don't describe (ADR 0020).

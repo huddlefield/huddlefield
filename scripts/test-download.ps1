@@ -40,7 +40,7 @@ $tar = $IsWindows ? (Join-Path $env:SystemRoot 'System32/tar.exe') : 'tar'
 function Test-Shipped([string]$dir) {
   $files = @(Get-ChildItem $dir -Recurse -File | ForEach-Object { [System.IO.Path]::GetRelativePath($dir, $_.FullName).Replace('\', '/') })
   foreach ($file in $exeName, $sqlite, 'lenses/action-modes/lens.json', 'lenses/models.json', 'synthesis/synthesis.json',
-    'playbook/entry.schema.json', 'playbook/selection/selection.json', 'consent-templates/v3.md',
+    'playbook/entry.schema.json', 'playbook/selection/selection.json', 'consent-templates/v4.md',
     'LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'third-party/Apache-2.0.txt') {
     if ($file -notin $files) { throw "The download lacks $file." }
   }

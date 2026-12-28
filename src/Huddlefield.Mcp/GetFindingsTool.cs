@@ -96,7 +96,7 @@ internal static class GetFindingsTool
         var (read, consents) = await reader.ReadAsync(
             async (database, workspace) => (
                 await FindingCatalog.ReadAsync(database, workspace, sessionId, number, lensId, from, to, cancellationToken).ConfigureAwait(false),
-                await Consents.ReadAsync(database, workspace, cancellationToken).ConfigureAwait(false)),
+                await Consents.ReadAsync(database, workspace, reader.FirstForm, cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
 
         // Unknown and not consenting are one answer, checked before the session so it says nothing about either.

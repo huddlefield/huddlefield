@@ -25,6 +25,7 @@ public sealed class AskCommand
     private readonly TextWriter _error;
     private readonly AskHistory _history = new();
     private AskPeople? _people;
+    private string? _note;
     private decimal _totalCost;
     private int _asked;
 
@@ -100,13 +101,25 @@ public sealed class AskCommand
 
         await using (session.ConfigureAwait(false))
         {
+            // Before anything is paid for: a question about withheld meetings would cost money and answer nothing.
+            if (await AskPeople.ReadAsync(databasePath, request.Team, cancellationToken).ConfigureAwait(false) is not { } people)
+            {
+                await error.WriteLineAsync("The names could not be read, so ask can't be used. Nothing was sent.").ConfigureAwait(false);
+                return 2;
+            }
+
+            if (people.Note is { } note)
+            {
+                await error.WriteLineAsync(note).ConfigureAwait(false);
+            }
+
             if (model is null || runner is null)
             {
                 await error.WriteLineAsync("Ready: the store opens and offers exactly the expected session tools. Nothing was sent.").ConfigureAwait(false);
                 return 0;
             }
 
-            var ask = new AskCommand(request, databasePath, model, runner, session.Tools, output, error);
+            var ask = new AskCommand(request, databasePath, model, runner, session.Tools, output, error) { _note = people.Note };
             return request.Yes
                 ? await ask.OnceAsync(cancellationToken).ConfigureAwait(false)
                 : await ask.TalkAsync(terminal!, cancellationToken).ConfigureAwait(false);
@@ -133,7 +146,7 @@ public sealed class AskCommand
     /// <summary><c>--yes</c>: sends the question without asking, prints the answer and stops.</summary>
     private async Task<int> OnceAsync(CancellationToken cancellationToken)
     {
-        _people = await ReadPeopleAsync(cancellationToken).ConfigureAwait(false);
+        await ReadPeopleAsync(cancellationToken).ConfigureAwait(false);
         if (await CodedAsync(_request.Question!, wordsStopIt: true).ConfigureAwait(false) is not { } question)
         {
             return 2;
@@ -246,7 +259,7 @@ public sealed class AskCommand
     private async Task<bool> RefreshAsync(CancellationToken cancellationToken)
     {
         var before = _people;
-        _people = await ReadPeopleAsync(cancellationToken).ConfigureAwait(false);
+        await ReadPeopleAsync(cancellationToken).ConfigureAwait(false);
         if (before is not null && _people is not null && before.SameAs(_people))
         {
             return false;
@@ -263,8 +276,19 @@ public sealed class AskCommand
         return true;
     }
 
-    private Task<AskPeople?> ReadPeopleAsync(CancellationToken cancellationToken) =>
-        AskPeople.ReadAsync(_databasePath, _request.Team, cancellationToken);
+    // Says whose meetings are withheld whenever that changed, so the coach knows before paying for a question.
+    private async Task ReadPeopleAsync(CancellationToken cancellationToken)
+    {
+        _people = await AskPeople.ReadAsync(_databasePath, _request.Team, cancellationToken).ConfigureAwait(false);
+        if (_people is not null && _people.Note != _note)
+        {
+            _note = _people.Note;
+            if (_note is not null)
+            {
+                await SayAsync(_note).ConfigureAwait(false);
+            }
+        }
+    }
 
     private async Task<(int Code, bool KeyRejected)> AskAsync(string question, CancellationToken cancellationToken)
     {

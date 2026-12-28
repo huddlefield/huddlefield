@@ -179,13 +179,13 @@ jobs:
           Invoke-Huddlefield workspace init demo | Out-Null
           foreach ($speaker in 'Dana Lee', 'Sam Ortiz', 'Priya Nair') {
             Invoke-Huddlefield people new $speaker --team demo | Out-Null
-            Invoke-Huddlefield consent verbal --person $speaker --team demo --scopes group --statement 'Synthetic sample speaker.' --template v3 | Out-Null
+            Invoke-Huddlefield consent verbal --person $speaker --team demo --scopes group --statement 'Synthetic sample speaker.' --template v4 | Out-Null
           }
           # Verbal consent names the form wording read out (--template, required since M7 Step 0); the MCP server below
-          # needs v2 or later.
+          # needs v2 or later and ask v4 or later (ADR 0020).
           $consents = Invoke-Huddlefield consent list --team demo
-          if (@($consents | Select-String 'form v(\d+) wording' | Where-Object { [int]$_.Matches[0].Groups[1].Value -ge 2 }).Count -ne 3) {
-            throw "Expected verbal consent on form v2 or later for all three speakers. Output:`n$($consents -join "`n")" }
+          if (@($consents | Select-String 'form v(\d+) wording' | Where-Object { [int]$_.Matches[0].Groups[1].Value -ge 4 }).Count -ne 3) {
+            throw "Expected verbal consent on form v4 or later for all three speakers. Output:`n$($consents -join "`n")" }
           # --suggest calls the model only for a match; nothing matches here, so it needs no API key.
           $report = Invoke-Huddlefield analyze samples/team-sync.vtt --team demo --suggest 2>&1
           # The shipped playbook must load; these speakers grant only group and no lens ran, so nothing matches. No
@@ -322,6 +322,7 @@ jobs:
           # needs no key; without a terminal a question is refused before anything is sent. AskCommandTests covers the talk.
           $ready = dotnet $cli.FullName ask --team demo --db $db --check-only 2>&1
           if ($LASTEXITCODE -ne 0 -or -not ("$ready" -match 'exactly the expected session tools')) { throw "ask --check-only: exit $LASTEXITCODE`n$ready" }
+          if ("$ready" -match 'Note: withheld from ask') { throw "ask --check-only: everyone is on form v4, so nobody should be listed.`n$ready" }
           $refused = '' | dotnet $cli.FullName ask 'Who spoke the most?' --team demo --db $db 2>&1
           if ($LASTEXITCODE -ne 2 -or -not ("$refused" -match 'Add --yes')) { throw "ask without a terminal: exit $LASTEXITCODE`n$refused" }
           $global:LASTEXITCODE = 0

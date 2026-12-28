@@ -9,7 +9,8 @@ namespace Huddlefield.Cli;
 
 /// <summary>
 /// The Huddlefield MCP server running inside this process, for <c>huddlefield ask</c> (ADR 0019): the same read-only server
-/// and consent checks every Claude app gets, reached through the protocol, over pipes in memory.
+/// and consent checks every Claude app gets, reached through the protocol, over pipes in memory. Only the consent form it
+/// asks for is later: the first that describes <c>ask</c> (ADR 0020).
 /// </summary>
 internal sealed class SessionTools : IAsyncDisposable
 {
@@ -72,7 +73,8 @@ internal sealed class SessionTools : IAsyncDisposable
         try
         {
             // No playbook: it is only served as resources, which ask doesn't read.
-            await HuddlefieldServer.RunAsync(databasePath, team, lenses, [], input.AsStream(), output.AsStream(), _stop.Token).ConfigureAwait(false);
+            await HuddlefieldServer.RunAsync(
+                databasePath, team, lenses, [], ConsentFormVersion.FirstCoveringAsk, input.AsStream(), output.AsStream(), _stop.Token).ConfigureAwait(false);
         }
         finally
         {

@@ -55,6 +55,7 @@ doesn't see a call that failed or timed out and was sent again by the SDK, shoul
 no coordinator rewrites the question. The data sent, and to whom, is the same as with
 the Python assistant, so consent v3 stays for now; but it speaks of a Claude app whose conversations the coach can delete, and
 `ask` leaves none to delete. The next form version should say so (M8 plan). The coach guide says it under Withdrawal.
+Replaced by ADR 0020 (2026-12-27): form v4 describes `ask`, and `ask` needs it.
 
 **Exam link:** Agentic architecture — when the order of the steps is known, fix it in code and leave the model only the
 open part, which here is what to look up.
