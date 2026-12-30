@@ -17,7 +17,7 @@ with records and never open a connection.
   `schema_version`, and a number already recorded is skipped.
 - **Never edit, rename or delete a migration that is on `main`.** A fix is a new migration. A local
   hook blocks Claude's edits to such a file (best effort); CI blocks edits, renames and deletes.
-- Create migrations with the `new-migration` skill (the user runs `/new-migration`).
+- Create migrations with the `new-migration` skill (Claude may start it too).
 - Each migration only adds or changes schema in ways existing data survives; say in its header
   comment what it changes and why.
 
@@ -41,6 +41,8 @@ with records and never open a connection.
 - Migration 0009 added `suggestion.pattern_lenses` and `lens_run.consent_scope` with no backfill: rows from before it
   hold NULL, and readers keep the earlier behaviour for NULL (id-order look-back; today's lens scope only). A stored
   scope only ever adds a requirement; NULL adds none, so it shows exactly what was shown before 0009.
+- Migration 0012 added `session.length_seconds` with no backfill: NULL is an unknown length, and `totals` leaves the meeting
+  out until `analyze` runs on its file again.
 - Migration 0010 renamed the lens id `kantor` to `action-modes` in stored results (ADR 0017). A later rename of a lens
   or detector id needs a migration too: a run whose lens isn't loaded is never replaced in trends and is withheld by MCP.
 

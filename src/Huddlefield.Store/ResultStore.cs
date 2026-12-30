@@ -40,12 +40,13 @@ public static class ResultStore
             ("$seconds", session.TurnTaking.TotalSpeakingSeconds), ("$words", session.TurnTaking.TotalWords),
             // NULL for a transcript with no speakers: no even share to divide by, and nobody to read it.
             ("$people", session.TurnTaking.Participants.Count is > 0 and var count ? count : null),
+            ("$length", session.TurnTaking.LengthSeconds),
         };
         await SqlCommands.ExecuteAsync(database, transaction, existing is null
-            ? "INSERT INTO session (id, workspace_id, transcript_sha256, source, held_on, analyzed_at, total_speaking_seconds, total_words, people) "
-              + "VALUES ($id, $workspace, $sha, $source, $heldOn, $analyzedAt, $seconds, $words, $people)"
+            ? "INSERT INTO session (id, workspace_id, transcript_sha256, source, held_on, analyzed_at, total_speaking_seconds, total_words, people, length_seconds) "
+              + "VALUES ($id, $workspace, $sha, $source, $heldOn, $analyzedAt, $seconds, $words, $people, $length)"
             : "UPDATE session SET source = $source, held_on = COALESCE($heldOn, held_on), analyzed_at = $analyzedAt, total_speaking_seconds = $seconds, "
-              + "total_words = $words, people = $people WHERE id = $id AND workspace_id = $workspace AND transcript_sha256 = $sha",
+              + "total_words = $words, people = $people, length_seconds = $length WHERE id = $id AND workspace_id = $workspace AND transcript_sha256 = $sha",
             totals, cancellationToken).ConfigureAwait(false);
 
         // Consent was read when the run started; someone who withdrew since then is not stored (their withdrawal

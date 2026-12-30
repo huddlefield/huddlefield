@@ -10,6 +10,8 @@ namespace Huddlefield.Core;
 /// <list type="bullet">
 /// <item>Speaking seconds: sum of end − start per utterance; untimed utterances are skipped. Overlapping
 /// time counts for both speakers.</item>
+/// <item>Length: from the earliest start to the latest end of the timed utterances, so pauses count and overlaps count
+/// once.</item>
 /// <item>Words: whitespace-separated tokens containing at least one letter or digit.</item>
 /// <item>Turns: a run of consecutive utterances by the same participant is one turn.</item>
 /// <item>Interruptions: utterances flagged <see cref="Utterance.Overlap"/>; given by their speaker, received
@@ -46,6 +48,9 @@ public static partial class TurnTakingMetrics
         var questions = new Dictionary<string, int>(StringComparer.Ordinal);
         var interruptions = new List<Interruption>();
 
+        double? firstStart = null;
+        double? lastEnd = null;
+
         Utterance? previous = null;
         foreach (var utterance in session.Utterances)
         {
@@ -54,6 +59,8 @@ public static partial class TurnTakingMetrics
             if (utterance.StartSeconds is { } start && utterance.EndSeconds is { } end)
             {
                 Increment(seconds, speaker, end - start);
+                firstStart = Math.Min(firstStart ?? start, start);
+                lastEnd = Math.Max(lastEnd ?? end, end);
             }
 
             Increment(words, speaker, CountWords(utterance.Text));
@@ -99,7 +106,7 @@ public static partial class TurnTakingMetrics
             })
             .ToList();
 
-        return new TurnTakingResult(totalSeconds, totalWords, participants, interruptions);
+        return new TurnTakingResult(totalSeconds, totalWords, participants, interruptions, lastEnd - firstStart);
     }
 
     private static int CountWords(string text) =>

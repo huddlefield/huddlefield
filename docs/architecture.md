@@ -324,7 +324,7 @@ History is kept as numbers and findings, not raw conversations. Full transcripts
 | `person_alias` | workspace_id, person_id, raw_label, source, entra_object_id | Every label the person has appeared under; one label names one person per workspace |
 | `consent` | id, workspace_id, person_id, method, given_on, recorded_at, recorded_by, template_version, file_sha256, file_name, statement | Append-only; the newest record per person is current (see Consent, ADR 0008) |
 | `consent_scope` | consent_id, scope | The scopes one record grants, one row each |
-| `session` | id, workspace_id, transcript_sha256, source, held_on, totals, people, transcript_ref, deleted_at | Keyed by the transcript file's hash, so a re-run is the same session; the totals are anonymous team totals. `transcript_ref`/`deleted_at` come when transcripts are stored |
+| `session` | id, workspace_id, transcript_sha256, source, held_on, totals, people, length_seconds, transcript_ref, deleted_at | Keyed by the transcript file's hash, so a re-run is the same session; the totals are anonymous team totals. `length_seconds` (migration 0012) includes pauses; NULL is unknown. `transcript_ref`/`deleted_at` come when transcripts are stored |
 | `session_participant` | session_id, person_id, conversation_role | Who was in the room; until roles are recorded, `person_session` stands in for it |
 | `person_session` | session_id, person_id, talk share, words, turns, interruptions, questions, … | One row per person per session; the action-mode mix and the interaction-field position are computed from `finding` |
 | `pair_session` | session_id, from_person, to_person, interruptions | Ordered pairs (A→B differs from B→A); stored only when both consented to `pairs`. Reply counts per pair come from reply findings, not from this table |
@@ -358,7 +358,7 @@ Consent is per person, per workspace and per kind of analysis. It is recorded wi
 - `pairs`: pair analysis with other participants.
 - `suggestions_about_me`: suggestions that name them specifically.
 - `transcript_retention`: their words kept for the retention window rather than deleted immediately.
-- `share_totals`: their meetings included in team averages the coach gives to others, such as management. Only on form v4 or later, which names who gets them (ADR 0020).
+- `share_totals`: their meetings included in team averages the coach gives to others, such as management. Only on form v4 or later, which names who gets them (ADR 0020). `huddlefield totals` (`TeamTotals` in Core) leaves out a meeting unless at least 5 people spoke, all are still stored, its length is known and each person agreed themselves; it needs 3 such meetings on different days, because a changed transcript file is stored as another meeting.
 
 **How it's collected:**
 

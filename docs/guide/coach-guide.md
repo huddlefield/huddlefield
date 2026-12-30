@@ -66,7 +66,7 @@ append-only: a new record replaces the old one going forward, and the history st
 | `pairs` | Patterns between two people (the `reply-relations` lens) |
 | `suggestions_about_me` | Suggestions that name the person |
 | `transcript_retention` | Keeping their words (recorded, but nothing keeps text yet) |
-| `share_totals` | Their meetings in team averages you give to others, such as management (form v4 or later; each person agrees themselves, so `consent attest` refuses it; the report itself is not built yet) |
+| `share_totals` | Their meetings in team averages you give to others, such as management (form v4 or later; each person agrees themselves, so `consent attest` refuses it; see [Share team averages](#share-team-averages)) |
 
 ### The forms are samples
 
@@ -128,6 +128,32 @@ Once a person has two or more stored sessions, the report adds "Across sessions"
 "Suggestions" section, listing playbook entries whose triggers match the stored numbers. This is code only and
 free. `--suggest` asks Claude to pick remedies for up to two matches (paid, only when something matches). Each later
 `analyze` checks earlier suggestions against the new numbers: improved, unchanged or worse.
+
+## Share team averages
+
+```sh
+huddlefield totals --team <team> --from 2026-10-01 --to 2026-12-15 > team-averages.md
+```
+
+This prints one page you can give to the people named on consent form v4, for example the management that commissions the
+coaching. It is free and uses no model. It shows the average meeting length (pauses included), and turns, interruptions and
+questions per 10 minutes; a long meeting weighs more than a short one. It has no names, codes or meeting dates.
+
+- **A meeting counts only if** at least 5 people spoke, nobody in it has withdrawn, and each of them agreed to `group` and
+  `share_totals` on form v4 or later. One refusal leaves out every meeting that person spoke in.
+- **It needs at least 3 such meetings, on 3 different days.** Otherwise there is no report.
+- **Analyse one version of each transcript.** An edited or re-exported file is stored as another meeting, so that meeting
+  counts twice. The screen warns you when meetings share a day.
+- **Pick a period that doesn't start or end on a meeting day.** The report shows the period, so it would give that date away.
+- **The page shows the team's name** as you gave it to `workspace init`. Don't name a workspace after a person.
+- **The notes on screen are for you only.** They list the meetings that count, the ones left out, and why, with names. The
+  command above saves only the report; don't copy the notes into it.
+- **Don't share reports whose periods overlap.** Comparing them can show the numbers of a single meeting. Huddlefield
+  doesn't remember earlier reports, so it can't check this.
+- **Meetings analysed before this version have no stored length** and are left out. Run `analyze` on the file again (free
+  without `--lens`).
+
+A report you have already shared can't be called back when someone withdraws.
 
 ## Ask a question about your meetings
 

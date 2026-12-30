@@ -264,11 +264,35 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
       - [x] The decision and the name rules (`QuestionNames` in Privacy; same cases as `names.py`)
       - [x] The command: tool loop in Llm, $1.00 cap in code, confirmation and follow-ups, a free `--check-only` in CI
       - [x] Compared on three practice questions (same findings, a third of the cost): releases ship only `ask`; guides updated
-    - [ ] A totals-only report to share with management, and consent wording on who sees results (ADR 0020)
+    - [x] A totals-only report to share with management, and consent wording on who sees results (ADR 0020)
       - [x] Form v4: who sees results, `huddlefield ask`, and the `share_totals` scope (migration 0011); `ask` needs v4
-      - [ ] The report: `huddlefield totals`, averages over 3 or more meetings of 5 or more people
+      - [x] The report: `huddlefield totals`, averages over 3 or more meetings of 5 or more people; rates per 10 minutes of
+        real meeting length (migration 0012: meetings stored before it need `analyze` again)
   - [ ] 6d: nuget.org trusted publishing, build provenance attestations
   - [ ] 6e: huddlefield.ai: a site generator and the guides
   - [ ] 6f: close M8 and push the first public tag. The org repo has no `v0.7.0` tag, so review `v0.7.0..main` against
     the private repo's tag; drop the "no public release yet" notes (README, install, get started)
   - [x] From Step 1: `LICENSE` (Apache-2.0) and `NOTICE`; DCO in `CONTRIBUTING.md` before the first outside PR
+
+## M9 — Personality-type lenses, research first (proposed; after the totals report, Step 6c, and M8)
+Goal: find out whether types can be read from meetings (Myers-Briggs first, Socionics later) before building it into the
+product. Nothing here is decided until its ADR; until then rule 4 (no personality types) holds everywhere.
+- [ ] Step 1: a behaviour lens for what these models talk about (e.g. asks for facts, explores possibilities). Codes describe
+  acts, never a type, so rule 4 and today's findings format stay. Check which consent scope and form cover it
+- [ ] Step 2: invented samples, written without the API: 6 people across 4 meetings, with who is which type in a separate
+  answer key that never enters a transcript or a model call
+  - The same person in different roles; quiet people who aren't introverts and talkative people who are; people with no
+    clear type (right answer: "not enough evidence"); strong and subtle versions
+  - They test the mechanics (evidence, combining meetings, "not enough evidence", consistency), not whether types can be
+    read from real people: the writer and the model share the same textbook picture
+  - Runs on them are paid: ask before each one
+- [ ] Step 3: a test outside the product with volunteers who know their type and agreed in writing to this test. Compare blind
+  guesses with their types, with always guessing the most common type, and across meetings of the same person. Set the
+  pass mark before the first run. If it isn't clearly beaten, stop here and keep only the behaviour lens
+- [ ] Step 4, only if Step 3 passes: an ADR replacing rule 4 for this feature only; a second stage that combines a person's
+  meetings into a leaning per scale with a confidence, or "not enough evidence", never a bare type; storage deleted on
+  withdrawal; an accuracy check in the eval gate
+- [ ] Step 5, only if Step 3 passes: consent form v5 (v1 to v4 promise "never labels personality") with its own tick box; the
+  person sees and can correct or reject their result first; never in the management report, nor in `ask` unless v5 says so.
+  Before any real team: a lawyer on profiling at work (EU AI Act, GDPR) and on the type names' trademarks
+- Alternative kept open: people enter their own type from a test they took, and nothing is guessed (also needs v5)
