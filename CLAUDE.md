@@ -96,7 +96,8 @@ turn-taking) and produces reports with trends and suggestions for coaches.
   `gate-check` again (so `--no-verify` doesn't skip it), builds, tests and packs the tool with the tag's version, and
   creates a GitHub release with the `.nupkg`, six self-contained downloads, `SHA256SUMS`
   and notes from `scripts/release-notes.ps1 -Tag vX.Y.Z` (the plan's
-  `(done, vX.Y.Z)` section and the learning-log entry, both needed; `.githooks/pre-push` checks them too). No registry publish (ADR 0016). Check locally (free):
+  `(done, vX.Y.Z)` section and the learning-log entry, both needed; `.githooks/pre-push` checks them too). The files get build provenance first; last, after an approval in
+  environment `nuget`, the same `.nupkg` goes to nuget.org, which can't be undone (ADR 0014, 0016). Check locally (free):
   `pwsh -NoProfile -File scripts/test-tool-package.ps1 -Version 0.0.0-local`, `scripts/test-download.ps1 -Version 0.0.0-local -Smoke`
   (host RID; `-Rid <rid> -Out <dir>` builds another).
 - Third-party notices: `pwsh -NoProfile -File scripts/third-party-notices.ps1` regenerates `THIRD-PARTY-NOTICES.md` and

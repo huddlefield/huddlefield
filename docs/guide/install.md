@@ -49,6 +49,15 @@ shasum -a 256 -c SHA256SUMS --ignore-missing   # on Linux, sha256sum -c works to
 
 If the hash doesn't match, delete the file and download it again. Don't run it.
 
+The hash shows that the download is complete. To also check that this project's release workflow built it, use the
+[GitHub CLI](https://cli.github.com) (sign in first with `gh auth login`):
+
+```
+gh attestation verify <file> --repo huddlefield/huddlefield --signer-workflow huddlefield/huddlefield/.github/workflows/release.yml --source-ref refs/tags/v<version>
+```
+
+This works for every archive and for the `.nupkg` on the release page.
+
 ### 2. Unpack and put it on your PATH
 
 Windows: right-click the zip and choose **Extract All**. The result holds a folder named

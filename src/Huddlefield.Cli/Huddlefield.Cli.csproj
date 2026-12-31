@@ -12,6 +12,12 @@
     <Version>0.0.0-dev</Version>
     <Description>Analyzes conversation transcripts for coaches: turn-taking and consent-checked lenses, with trends across sessions.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <!-- The nuget.org page (M8 Step 6d). The README there is PACKAGE.md: the repo's own has links that only work on GitHub. -->
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/huddlefield/huddlefield</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/huddlefield/huddlefield</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>coaching;facilitation;meetings;transcripts;teams;cli</PackageTags>
     <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\artifacts</PackageOutputPath>
   </PropertyGroup>
 
@@ -27,6 +33,10 @@
     <ProjectReference Include="..\Huddlefield.Mcp\Huddlefield.Mcp.csproj" />
     <ProjectReference Include="..\Huddlefield.Reports\Huddlefield.Reports.csproj" />
     <ProjectReference Include="..\Huddlefield.Store\Huddlefield.Store.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 
   <ItemGroup>

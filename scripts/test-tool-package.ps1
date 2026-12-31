@@ -27,6 +27,20 @@ try {
   $package = Join-Path $Out "Huddlefield.$Version.nupkg"
   if (-not (Test-Path $package)) { throw "Expected $package after packing." }
 
+  # What nuget.org shows, since a published version can't be changed (M8 Step 6d).
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $package).Path)
+  try {
+    if (-not $zip.GetEntry('README.md')) { throw "The package lacks its README.md." }
+    $reader = [System.IO.StreamReader]::new($zip.GetEntry('Huddlefield.nuspec').Open())
+    try { $meta = ([xml]$reader.ReadToEnd()).package.metadata } finally { $reader.Dispose() }
+  }
+  finally { $zip.Dispose() }
+  $repo = 'https://github.com/huddlefield/huddlefield'
+  if ($meta.id -cne 'Huddlefield' -or $meta.version -cne $Version -or $meta.readme -cne 'README.md' -or
+    $meta.license.InnerText -cne 'Apache-2.0' -or $meta.projectUrl -cne $repo -or $meta.repository.url -cne $repo) {
+    throw "The package's id, version, README, license or links are wrong:`n$($meta.OuterXml)" }
+
   # Install from the local package only: --add-source would also query nuget.org, which may answer first with
   # someone else's Huddlefield at the same version (NuGet ignores source order), and that tool would then run here.
   $config = Join-Path $temp 'nuget.config'
