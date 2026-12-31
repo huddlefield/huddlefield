@@ -201,7 +201,7 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
     `people delete`; a default retention period
 - [x] Step 2: file-by-file audit of what goes public (its checklist was finished and removed in Step 6c). No secrets, emails, local paths or real transcripts; the legal review stays out of the public repo
   (its outcomes go into Step 4 docs); process files go public once the "private repo" wording is fixed
-  - [ ] Todo (Step 6): the changes in the audit's table; a new ADR or amendment for ADR 0014's private-repo
+  - [x] Todo (Step 6): the changes in the audit's table; a new ADR or amendment for ADR 0014's private-repo
     assumptions; a `main` ruleset; approval for first-time contributors' workflow runs; an `AUTHORS` file
     for "The Huddlefield Authors" (`<Authors>` and the copyright line in `NOTICE`)
 - [x] Step 3: distribution (ADR 0016): `release.yml` adds six self-contained single-file downloads (win, linux,
@@ -249,12 +249,12 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
   - [x] 6a: framework names citation-only (ADR 0017, the Step 1 todo)
   - [x] 6b: the audit's file changes: `LICENSE`, `NOTICE` (in every package too), `AUTHORS`, `CONTRIBUTING.md` with the
     DCO (ADR 0018), ADR 0014 amended for a public repo; the legal review removed from the tree
-  - [ ] 6c: the org repo from one clean commit, a `main` ruleset, approval for first-time contributors' runs
+  - [x] 6c (public since 2026-12-30): the org repo from one clean commit, a `main` ruleset, approval for first-time contributors' runs
     - [x] A CI check that each PR commit is signed off (DCO): the `dco` job, `scripts/check-dco.ps1`; it covers the
       maintainer's and Dependabot's commits too
     - [x] `SECURITY.md`; the audit file removed; ADR 0015 and 0017 reworded; write tokens for fork PRs need no
       setting (GitHub offers it to private repos only)
-    - [ ] The clean commit, signed off, with a GitHub noreply address; then the settings in `docs/ci-secrets.md`:
+    - [x] The clean commit, signed off, with a GitHub noreply address; then the settings in `docs/ci-secrets.md`:
       Actions, the `main` ruleset, fork-run approval, secret scanning with push protection, private vulnerability
       reporting
     - [x] From the manual run before going public: the assistant prints names (`--codes` keeps P1; ADR 0013 amended), says
