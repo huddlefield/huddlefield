@@ -22,7 +22,7 @@ try {
     Write-Output "Current milestone: $milestone"
     if ($next) { Write-Output "Next open step: $next" }
     if ($branch) { Write-Output "Git branch: $branch" }
-    Write-Output 'Full step prompts: docs/implementation-plan.md. Read files before editing; plan in plan mode first.'
+    Write-Output 'Steps: docs/plan.md. Read files before editing; plan in plan mode first.'
 } catch {
     exit 0
 }

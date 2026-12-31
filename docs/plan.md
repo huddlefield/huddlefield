@@ -1,7 +1,6 @@
 # Huddlefield implementation plan (working checklist)
 
 Claude: work only on the milestone marked (current). Tick items as they are done and verified.
-Full plan with explanations and prompts: docs/implementation-plan.md.
 
 ## M0 — Workspace (done when Claude Code runs in this repo with these settings)
 - [ ] Dev tools installed (`scripts/setup-dev.ps1`)
@@ -38,7 +37,6 @@ Full plan with explanations and prompts: docs/implementation-plan.md.
   - [x] First `AnalyzeCommand` test when M2 changes it (`tests/Huddlefield.Cli.Tests`)
 
 ## M3 — Store, people and trends (done, v0.3.0)
-Full plan with prompts: docs/implementation-plan.md, Milestone 3.
 - [x] Step 0: ADRs (local SQLite store in `Huddlefield.Store`; stable workspace pseudonyms and identity resolution); nested data-layer CLAUDE.md; `new-migration` skill (user-only); migration guard (hook + CI)
 - [x] Step 1: hardening from the M2 close review
   - [x] Tie participants to people by id, not `DisplayLabel`: the report and `Reidentify` match by label, so two people with the same label merge
@@ -91,7 +89,6 @@ Full plan with prompts: docs/implementation-plan.md, Milestone 3.
 - [ ] Possible later (from Step 4b, A1c): code intensity (mild or strong) per pole, if coaches find positions too flat; lens version 2, a fixture with gold intensities and a paid re-recording
 - [ ] Possible later (from M3): exclusion as "[non-participant]"; NER spike; consent re-confirmation on a new template; `people delete`; coach flags on findings; interruption quotes in the report; session head count for the even share (migration 0004); keep or replace `session.source`
 ## M5 — Playbook and suggestions loop (done, v0.5.0)
-Full plan with prompts: docs/implementation-plan.md, Milestone 5.
 - [x] Step 0: carry-overs from the M4 close: an ADR for M4's lens-contract changes (you run `/adr`); cleanups (third copy of manifest parsing, `[Theory]` merges, report dictionaries); latent reply/participant assumptions; tell the summary which lenses didn't complete
 - [x] Step 1: ADR for the playbook format, trigger matching in code and remedy selection (you run `/adr`; ADR 0012)
 - [x] Step 2: store detected patterns per session (migration 0006 `detected_pattern`; `lens_run.patterns_complete` tells none found from not all stored and never looked); withdrawal deletes patterns naming the person, merge moves them
@@ -108,7 +105,6 @@ Full plan with prompts: docs/implementation-plan.md, Milestone 5.
 - [x] Step 9: close M5 (review, learning log, plan markers, `v0.5.0`, M6 step plan); `/code-review xhigh` over `v0.4.0..main` (10 findings), architecture-reviewer (2 should-fixes, 3 notes), `/security-review` (none); fixed in the close PR except the head count (M6 Step 0); ADR 0012 amended
 
 ## M6 — MCP server; Python assistant (Agent SDK) (done, v0.6.0)
-Full plan with prompts: docs/implementation-plan.md, Milestone 6.
 - [x] Step 0: carry-overs from the M5 close: `session.people` head count (migration 0008; earlier sessions backfilled with their stored count at the upgrade) for `speaking_share_vs_even` and the even share in trends, so a withdrawal can't shift past shares or flip a stored check; a transcript with no speakers stores NULL; an older meeting analysed late no longer matches when a later stored meeting would check its suggestion, even one the trigger skips (the matcher asks `SuggestionCheck`), so the "already checked" guard stays a free backstop; the matcher records the lens it counted each pattern condition from (`PlaybookMatch.PatternLenses`) and the selection cites only that lens; ADR 0012 amended. Open, latent while only kantor has detectors: the look-back still tries a group suggestion's lenses in id order, because the counted lens isn't stored with the suggestion (needs a migration)
 - [x] Step 1: ADR 0013 for the MCP server (you run `/adr`): `huddlefield mcp --team` bound to one workspace, read-only store, stdio only; four free read-only tools (no `run_lens`, no writes); pseudonyms only out and in (a name argument is `invalid_input`, not echoed); never the file name, hash, names, aliases, org position, consent source, text or map; consent read per call: a session's metrics only when everyone counted still grants `group` (else the session is withheld: no share by subtraction), a finding only when all its participants grant the lens scope, patterns `group` from all, a person filter or `compare_sessions` also `role_profile`; anything left out is counted; an unknown and a non-consenting pseudonym look the same; errors `{category, retryable, message}` never echo input; the assistant's `PreToolUse` hook allows only these tools; architecture.md updated
   - [ ] Possible later (from Step 1): `run_lens` over MCP (paid; transcript path and identity/consent flow from a client); a text opt-in once `transcript_retention` storage exists; a pair-trend tool (after the `pairs` consent decision, M4 5b); Streamable HTTP with auth. Each needs an ADR 0013 amendment or a new ADR first

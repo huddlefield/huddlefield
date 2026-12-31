@@ -6,7 +6,6 @@ turn-taking) and produces reports with trends and suggestions for coaches.
 
 ## Docs (read on demand, not every session)
 - `docs/architecture.md` – full architecture: pipeline, lenses, data model, consent, LLM data flow, CI/CD.
-- `docs/implementation-plan.md` – milestones with step-by-step prompts.
 - `docs/plan.md` – short checklist; the current milestone is the one marked `(current)`.
 - `docs/guide/` – user and developer docs (get-started, install, coach-guide, developer-guide). The intended-use
   sentence is `MarkdownReport.IntendedUse` (report footer, `--help`, `trend person`), repeated in README, coach guide

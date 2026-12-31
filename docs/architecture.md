@@ -516,7 +516,7 @@ huddlefield/
   evals/                        # gold-labelled fixtures, runners, baseline scores
   tests/                        # xUnit unit + integration tests
   deploy/                       # Dockerfile, docker-compose, Bicep for self-host on Azure
-  docs/                         # architecture, implementation plan, ADRs, lens catalogue
+  docs/                         # architecture, plan, guides, ADRs, lens catalogue
 ```
 
 **Tooling:**
@@ -640,7 +640,7 @@ Building Huddlefield in this order gives hands-on time in all five Claude Certif
 | Tool design and MCP (18%) | Huddlefield.Mcp: tool naming and descriptions, typed inputs, structured errors, resources vs tools vs prompts, stdio vs HTTP transport |
 | Context management (15%) | Chunking with an overlap (running summaries later), synthesis from outputs not transcripts, prompt caching, subagent context isolation, Batches API |
 
-The milestone order is in `docs/implementation-plan.md`. Write a short ADR in `docs/adr/` for each decision (`/adr`). These are the trade-offs the scenario questions probe, and writing them down is the best revision you can do.
+The milestone order is in `docs/plan.md`. Write a short ADR in `docs/adr/` for each decision (`/adr`). These are the trade-offs the scenario questions probe, and writing them down is the best revision you can do.
 
 ## Open decisions and next steps
 
