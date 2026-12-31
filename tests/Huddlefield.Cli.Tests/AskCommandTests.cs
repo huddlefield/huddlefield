@@ -1,4 +1,6 @@
+using System.Net;
 using Huddlefield.Llm;
+using Huddlefield.Llm.Tests;
 using Microsoft.Extensions.AI;
 
 namespace Huddlefield.Cli.Tests;
@@ -37,6 +39,12 @@ public sealed class AskCommandTests : IAsyncLifetime
     }
 
     private Task WithdrawAsync(string person) => RunAsync((o, e) => ConsentCommand.WithdrawAsync(Team, person, null, "2026-11-01", _temp.DatabasePath, o, e, Token));
+
+    private void HideStore()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Move(_temp.DatabasePath, _temp.DatabasePath + ".away");
+    }
 
     private static async Task RunAsync(Func<TextWriter, TextWriter, Task<int>> command)
     {
@@ -174,8 +182,7 @@ public sealed class AskCommandTests : IAsyncLifetime
             {
                 if (line == 0)
                 {
-                    Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-                    File.Move(_temp.DatabasePath, _temp.DatabasePath + ".away");
+                    HideStore();
                 }
 
                 return Task.CompletedTask;
@@ -183,6 +190,77 @@ public sealed class AskCommandTests : IAsyncLifetime
 
         Assert.Empty(claude.Questions);
         Assert.Contains("The names could not be read, so nothing was sent.", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NamesThatCannotBeReadAtAFollowUp_ForgetTheConversation()
+    {
+        // Lines: Enter, the follow-up, Enter (store gone just before), a new question (store back), Enter, end.
+        var (_, _, error, claude) = await AskAsync(
+            "How was Dana?", ["", "And Sam?", "", "And Sam now?", "", ""], ["P1 led.", "P2 followed."], beforeLine: line =>
+            {
+                if (line == 2)
+                {
+                    HideStore();
+                }
+                else if (line == 3)
+                {
+                    File.Move(_temp.DatabasePath + ".away", _temp.DatabasePath);
+                }
+
+                return Task.CompletedTask;
+            });
+
+        Assert.Equal(["How was P1?", "And P2 now?"], claude.Questions);
+        Assert.Contains("are forgotten", error, StringComparison.Ordinal);
+        Assert.Contains("The names could not be read, so nothing was sent.", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Yes_SendsNothingForAnAmbiguousName()
+    {
+        await ConsentedStore.AddAsync(_temp.DatabasePath, Team, "Dana Park", Token);
+
+        var (exit, _, error, claude) = await AskAsync("How was Dana?", yes: true, terminal: false);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("\"Dana\" can mean Dana Lee (P1), Dana Park (P3)", error, StringComparison.Ordinal);
+        Assert.Empty(claude.Questions);
+    }
+
+    [Fact]
+    public async Task Yes_SendsNothingWhenTheNamesCannotBeRead()
+    {
+        // The note about Sam is the last thing written before the names are read again.
+        await WithdrawAsync("P2");
+        var claude = new Claude(["P1 led."]);
+        using var error = new NoteWatcher(HideStore);
+
+        var exit = await AskCommand.RunAsync(
+            new AskRequest("How was Dana?", Team, _temp.DatabasePath, "sonnet", false, true, false), LensesRoot, () => new QuestionRunner(claude),
+            null, TextWriter.Null, error, Token);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("The names could not be read, so nothing was sent.", error.ToString(), StringComparison.Ordinal);
+        Assert.Empty(claude.Questions);
+    }
+
+    [Fact]
+    public async Task ARejectedKey_EndsTheConversation()
+    {
+        using var api = new StubApiHandler(steps: [HttpStatusCode.Unauthorized]);
+        using var client = ChatClientFactory.CreateWithoutFallback("sk-test-key", api, maxRetries: 0);
+        using var coach = new Coach(["", "And Sam?", "", ""], null);
+        using var error = new StringWriter();
+
+        var exit = await AskCommand.RunAsync(
+            new AskRequest("How was Dana?", Team, _temp.DatabasePath, "sonnet", false, false, false), LensesRoot, () => new QuestionRunner(client),
+            new AskTerminal(coach, coach.DiscardTyped), TextWriter.Null, error, Token);
+
+        Assert.Equal(1, exit);
+        Assert.Equal(1, api.Requests);
+        Assert.Contains("API key rejected", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("press Enter to finish", error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -312,6 +390,22 @@ public sealed class AskCommandTests : IAsyncLifetime
             var line = _next++;
             beforeLine?.Invoke(line).GetAwaiter().GetResult();
             return line < lines.Length ? lines[line] : null;
+        }
+    }
+
+    /// <summary>Keeps what is written, and does something once a note about withheld meetings is.</summary>
+    private sealed class NoteWatcher(Action onNote) : StringWriter
+    {
+        private bool _seen;
+
+        public override async Task WriteLineAsync(string? value)
+        {
+            await base.WriteLineAsync(value);
+            if (!_seen && value?.StartsWith("Note: withheld", StringComparison.Ordinal) == true)
+            {
+                _seen = true;
+                onNote();
+            }
         }
     }
 

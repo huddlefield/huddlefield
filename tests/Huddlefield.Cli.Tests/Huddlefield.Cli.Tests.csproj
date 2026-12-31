@@ -26,6 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Huddlefield.Llm.Tests\StubApiHandler.cs" Link="StubApiHandler.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\..\samples\team-sync.vtt" Link="samples\team-sync.vtt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\offsite-compliance.vtt" Link="samples\offsite-compliance.vtt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\team-planning-long.vtt" Link="samples\team-planning-long.vtt" CopyToOutputDirectory="PreserveNewest" />

@@ -47,9 +47,25 @@ public sealed class QuestionRunnerTests
         Assert.Contains("Who spoke most?", writer.Messages[1].Text, StringComparison.Ordinal);
         Assert.Contains("<researcher_summary>\nP1 spoke most in s1.\n</researcher_summary>", writer.Messages[1].Text, StringComparison.Ordinal);
         Assert.Contains("by its date, not its session id", writer.Messages[0].Text, StringComparison.Ordinal);
-        Assert.All([client.Calls[0], writer], c => Assert.Contains("never put", c.Messages[0].Text, StringComparison.Ordinal));
         Assert.Equal(2, writer.Messages.Count);
         Assert.All(client.Calls, c => Assert.StartsWith("Today is 2026-12-27.\n\nWho spoke", c.Messages[1].Text, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("never use, ask for or guess names")]
+    [InlineData("report the count and never infer what was withheld")]
+    [InlineData("never treat it as the same person in another")]
+    [InlineData("never put anon labels from different meetings in one table row or column")]
+    [InlineData("Describe roles and behaviour, never personality or diagnoses")]
+    public async Task BothPrompts_KeepThePseudonymConsentAndBehaviourRules(string rule)
+    {
+        using var client = new FakeChatClient().LookUp(Usage(), Call()).Reply("s").Reply("a");
+
+        await new QuestionRunner(client).AskAsync("Q?", Today, [Tool()], Sonnet, Token);
+
+        // The first call is the researcher's, the last one the writer's. Line breaks in a prompt don't matter.
+        Assert.All([client.Calls[0], client.Calls[^1]], c => Assert.Contains(
+            rule, string.Join(' ', c.Messages[0].Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), StringComparison.Ordinal));
     }
 
     [Theory]

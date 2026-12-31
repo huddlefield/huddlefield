@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Huddlefield.Llm.Tests" />
+    <!-- AskCommandTests puts the offline API stub under the real client. -->
+    <InternalsVisibleTo Include="Huddlefield.Cli.Tests" />
     <!-- The eval runner records the exact selection input (the internal SelectionRunner.FormatInput) in its
          rows and traces, so they show what the model got. -->
     <InternalsVisibleTo Include="Huddlefield.Evals" />
