@@ -1,14 +1,13 @@
 # Developer guide
 
-Huddlefield is a .NET 10 CLI. The older Python assistant stays in the repo but isn't released (ADR 0019). The rules every change follows live in
+Huddlefield is a .NET 10 CLI. The rules every change follows live in
 [`CLAUDE.md`](../../CLAUDE.md) (read by people and by Claude Code alike). This guide covers getting set up and finding
 your way around.
 
 ## Set up
 
-You need Git, the .NET SDK version pinned in `global.json` (exactly that one) and PowerShell 7. Python 3.12, the
-oldest version the assistant supports, is needed only for `assistant/`. On Windows, `scripts/setup-dev.ps1` installs
-them, plus gh, VS Code and Claude Code:
+You need Git, the .NET SDK version pinned in `global.json` (exactly that one) and PowerShell 7. On Windows,
+`scripts/setup-dev.ps1` installs Git and the SDK, plus gh, VS Code and Claude Code:
 
 ```powershell
 pwsh -NoProfile -File scripts/setup-dev.ps1
@@ -26,8 +25,6 @@ dotnet format --verify-no-changes
 ```
 
 Tests never call the live API: lens contract tests replay the `recorded.json` responses in `lenses/*/fixtures/`.
-The assistant has its own: in `assistant/`, `pytest`, `ruff format --check .`, `ruff check .`, `pip-audit
---skip-editable` (setup in [`assistant/README.md`](../../assistant/README.md)).
 
 Run the CLI from source:
 
@@ -45,7 +42,7 @@ dotnet run --project src/Huddlefield.Cli -- workspace init demo --db ./scratch.d
 
 Anything that calls a model is paid and needs `HUDDLEFIELD_ANTHROPIC_API_KEY`. Ask before running:
 
-- `analyze --lens …`, `analyze --suggest` (when something matches), `ask`, the Python assistant;
+- `analyze --lens …`, `analyze --suggest` (when something matches), `ask`;
 - `HUDDLEFIELD_LIVE_TESTS=1 dotnet test --filter live=true` (live lens tests; add `HUDDLEFIELD_RECORD_FIXTURES=1` to
   re-record);
 - the evals in `evals/Huddlefield.Evals` and `scripts/eval-gate.ps1` (about $1.30), which a release tag needs.
@@ -66,7 +63,6 @@ Everything else (build, tests, MCP server, trends, `-- gate-check`, the packagin
 | `src/Huddlefield.Cli` | The `huddlefield` command |
 | `lenses/`, `synthesis/`, `playbook/` | Lenses, the summary and playbook entries, as data (JSON, prompts, schemas) |
 | `consent-templates/` | Consent forms `v<n>.md`, never edited once used |
-| `assistant/` | The older Python assistant (Claude Agent SDK), not released; `huddlefield ask` replaces it |
 | `tests/`, `evals/` | xUnit tests; gold fixtures and the eval runner |
 
 Deeper reading:
@@ -108,5 +104,5 @@ The seven architecture rules in `CLAUDE.md` are checked in review. In short:
 
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md) covers the sign-off (DCO) and what never to post. Work on a branch. Changes reach `main` only through a PR with green CI. Commit subjects are imperative, 72
 characters at most, and name the milestone ("M8: …"). CI builds and tests on Windows and Linux (macOS is built and run only in the release workflow). It checks
-formatting, the sign-offs, the third-party notices, the workflow limits, the tool package, the host download and the Python
-assistant. Releases are tags on `main` (see `CLAUDE.md`, "Release").
+formatting, the sign-offs, the third-party notices, the workflow limits, the tool package and the host
+download. Releases are tags on `main` (see `CLAUDE.md`, "Release").

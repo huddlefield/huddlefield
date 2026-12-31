@@ -3,8 +3,8 @@
 .SYNOPSIS
   One-time developer machine setup for Huddlefield on Windows 10/11.
 .DESCRIPTION
-  Installs only what is missing: Git for Windows, .NET 10 SDK, Python 3.12, GitHub CLI,
-  VS Code (+ C# Dev Kit, Python, Claude Code extensions) and Claude Code.
+  Installs only what is missing: Git for Windows, .NET 10 SDK, GitHub CLI,
+  VS Code (+ C# Dev Kit, Claude Code extensions) and Claude Code.
   Safe to re-run. Does not store any API key.
 .EXAMPLE
   pwsh -NoProfile -File scripts/setup-dev.ps1
@@ -47,25 +47,20 @@ $sdk = (Get-Content (Join-Path $PSScriptRoot '..' 'global.json') -Raw | ConvertF
 $hasSdk = (Test-Cmd 'dotnet') -and ((dotnet --list-sdks) -match "^$([regex]::Escape($sdk)) ")
 if (-not $hasSdk) { Install-WingetPackage 'Microsoft.DotNet.SDK.10' ".NET SDK $sdk" $sdk } else { Write-Host ".NET SDK $($sdk): present" }
 
-# 3. Python 3.12 (only for the optional assistant/ package, milestone 6)
-if (-not (Test-Cmd 'py') -or -not ((py -0p 2>$null) -match '3\.12')) {
-    Install-WingetPackage 'Python.Python.3.12' 'Python 3.12'
-} else { Write-Host "Python 3.12: present" }
-
-# 4. GitHub CLI (repo creation, PRs, Actions secrets)
+# 3. GitHub CLI (repo creation, PRs, Actions secrets)
 if (-not (Test-Cmd 'gh')) { Install-WingetPackage 'GitHub.cli' 'GitHub CLI' } else { Write-Host "GitHub CLI: present" }
 
-# 5. VS Code + extensions
+# 4. VS Code + extensions
 Update-SessionPath
 if (-not $SkipVSCode) {
     if (-not (Test-Cmd 'code')) { Install-WingetPackage 'Microsoft.VisualStudioCode' 'VS Code'; Update-SessionPath }
-    foreach ($ext in 'ms-dotnettools.csdevkit', 'ms-python.python', 'anthropic.claude-code') {
+    foreach ($ext in 'ms-dotnettools.csdevkit', 'anthropic.claude-code') {
         code --install-extension $ext --force | Out-Null
         Write-Host "VS Code extension: $ext"
     }
 }
 
-# 6. Claude Code (native installer; auto-updates in the background)
+# 5. Claude Code (native installer; auto-updates in the background)
 if (-not (Test-Cmd 'claude')) {
     Write-Host "Installing Claude Code..." -ForegroundColor Cyan
     Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression

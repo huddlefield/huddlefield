@@ -2,7 +2,6 @@ using Huddlefield.Core;
 
 namespace Huddlefield.Privacy.Tests;
 
-// The cases of assistant/tests/test_names.py, which holds the same rules (ADR 0019): change both.
 public class QuestionNamesTests
 {
     private static readonly QuestionNames Team =

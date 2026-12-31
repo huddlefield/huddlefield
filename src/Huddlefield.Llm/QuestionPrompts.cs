@@ -2,8 +2,7 @@ using System.Globalization;
 
 namespace Huddlefield.Llm;
 
-/// <summary>The two system prompts of <c>huddlefield ask</c> (ADR 0019). The Python assistant's <c>agents.py</c> and
-/// <c>options.py</c> hold the ones they come from.</summary>
+/// <summary>The two system prompts of <c>huddlefield ask</c> (ADR 0019).</summary>
 internal static class QuestionPrompts
 {
     private const string Rules = """

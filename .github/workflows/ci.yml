@@ -359,7 +359,7 @@ jobs:
         run: pwsh -NoProfile -File scripts/test-download.ps1 -Version 0.0.0-ci -Smoke
 
   # ADR 0018: every commit of a pull request carries its author's sign-off (CONTRIBUTING.md). The ruleset on `main`
-  # requires this job and the build and assistant jobs by name (docs/ci-secrets.md): change a name there too.
+  # requires this job and the build jobs by name (docs/ci-secrets.md): change a name there too.
   dco:
     name: dco
     if: github.event_name == 'pull_request'
@@ -376,55 +376,3 @@ jobs:
 
       - name: Commits are signed off
         run: pwsh -NoProfile -File scripts/check-dco.ps1
-
-  # M6 Step 6: the optional Python assistant (ADR 0002). No model call and no network beyond pip; a stub MCP server
-  # stands in for `huddlefield mcp`.
-  assistant:
-    name: assistant (${{ matrix.os }}, Python ${{ matrix.python }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        # Both ends of requires-python ">=3.12": the oldest on Windows (the dev OS), the newest on Linux.
-        include:
-          - os: windows-latest
-            python: '3.12'
-          - os: ubuntu-latest
-            python: '3.14'
-    defaults:
-      run:
-        shell: pwsh
-        working-directory: assistant
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ matrix.python }}
-
-      - name: Install
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[test]"
-
-      - name: Format and lint
-        run: |
-          python -m ruff format --check .
-          python -m ruff check .
-
-      - name: Test
-        run: python -m pytest -q
-
-      - name: Audit dependencies
-        run: python -m pip_audit --skip-editable
-
-      # M8 Step 3 (ADR 0016): the wheel and sdist hold the models file, license and notices, never the Claude Code binary, and the
-      # installed wheel resolves its model outside the repo.
-      - name: Package
-        run: python scripts/build_dist.py --out "$env:RUNNER_TEMP/assistant-dist" --smoke

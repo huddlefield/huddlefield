@@ -11,7 +11,7 @@ Huddlefield (working name) turns a conversation transcript into a theory-grounde
 **Shape:**
 
 - A .NET 10 core that runs as a fixed pipeline.
-- One Python module built on the Claude Agent SDK for open-ended questions across sessions.
+- `huddlefield ask`, a bounded tool loop in the CLI, for open-ended questions across sessions.
 - An MCP server so any Claude client can use the lenses.
 - Open core on GitHub. The hosted tier and Teams connector run on Azure.
 
@@ -71,7 +71,7 @@ flowchart TB
   F -- "lens outputs" --> CL
 ```
 
-Everything inside the local boundary runs on the coach's machine or in the customer's tenant. The Python assistant, Claude Desktop and Claude Code reach stored results only through the MCP server, never by reading the store directly (their setup denies the store's folder to their file tools; ADR 0013). `huddlefield ask` does the same inside the CLI's own process, and reads people and consent from the store for the coach's screen only (ADR 0019). The Python assistant also calls the CLI's `people list` and `consent list`, only to change names to pseudonyms and back locally and to notice a consent change between questions. Each step maps to one project under `src/` (see Repo layout).
+Everything inside the local boundary runs on the coach's machine or in the customer's tenant. Claude Desktop and Claude Code reach stored results only through the MCP server, never by reading the store directly (their setup denies the store's folder to their file tools; ADR 0013). `huddlefield ask` does the same inside the CLI's own process, and reads people and consent from the store for the coach's screen only (ADR 0019). Each step maps to one project under `src/` (see Repo layout).
 
 **Component interactions**
 
@@ -80,7 +80,6 @@ flowchart LR
   CLI["huddlefield CLI"] --> CORE
   API["Huddlefield.Api (upload, hosted UI)"] --> CORE
   MCP["Huddlefield.Mcp (tools for Claude apps)"] --> CORE
-  PY["Python assistant (Agent SDK)"] -- "MCP only" --> MCP
   ASK["huddlefield ask (.NET)"] -- "MCP in process" --> MCP
   subgraph CORE["Pipeline: Huddlefield.Core orchestrates"]
     I[Ingest] --> P[Privacy] --> L[Lens engine] --> V[Validation] --> PR[Profile service] --> PB[Playbook engine] --> R[Reports]
@@ -94,7 +93,7 @@ flowchart LR
   MCP -. "reads trends" .-> S
 ```
 
-The CLI, API and MCP server all hand work to the same orchestrator. The Python assistant never touches the pipeline directly; it goes through MCP. Three components need Claude: the Lens engine, the Playbook engine and `huddlefield ask`. All go through Huddlefield.Llm, which is the single place where caching, batching, retries and provider switching live.
+The CLI, API and MCP server all hand work to the same orchestrator. Three components need Claude: the Lens engine, the Playbook engine and `huddlefield ask`. All go through Huddlefield.Llm, which is the single place where caching, batching, retries and provider switching live.
 
 ## Lens modules
 
@@ -394,7 +393,7 @@ Alberta's PIPA, federal PIPEDA and GDPR in the EU all expect meaningful, informe
 
 ## Data flow to the LLM
 
-Only pseudonymized, redacted transcript text and lens prompts cross the trust boundary to the model. Names, the pseudonym map, audio and metrics history stay local. The one exception is what the coach asks through the MCP server, from their own Claude app or with the assistant (`huddlefield ask`, or the Python one): stored numbers and codes, pseudonymized, each call checked against current consent (ADR 0013, 0019). They never enter a lens, synthesis or selection call. In the hosted tier, they stay in the customer's tenant store.
+Only pseudonymized, redacted transcript text and lens prompts cross the trust boundary to the model. Names, the pseudonym map, audio and metrics history stay local. The one exception is what the coach asks through the MCP server, from their own Claude app or with `huddlefield ask`: stored numbers and codes, pseudonymized, each call checked against current consent (ADR 0013, 0019). They never enter a lens, synthesis or selection call. In the hosted tier, they stay in the customer's tenant store.
 
 1. **Redact (local, no LLM).** Participant names become `P1…Pn`. Names and aliases of the workspace's other people, who didn't speak, become their own workspace pseudonym too (a name part shared with a speaker stays the speaker's; generic labels like "Speaker 4" are left alone); they are never participants. Regex and a local NER pass (Microsoft Presidio or similar) mask emails, phone numbers, organizations and places. The reverse map is kept in memory or in the local store and is never sent.
 2. **Chunk (local, M4 Step 7).** A short session goes in whole. A long one is split per lens by `SessionChunks` on utterance boundaries: a chunk ends at lens.json `chunking.max_utterances` or at `max_tokens` (estimated, characters ÷ 4), whichever comes first. Every lens writes about one finding per utterance, so the output limit binds long before the context window does: a one-hour meeting (roughly 600–1,200 utterances, 15–20k input tokens) needs 40–80k output tokens per lens, so 150 utterances a chunk (about 10k output tokens, within the 16k limit) gives 4–8 chunks per lens. The `overlap_utterances` before a chunk stay inside `<transcript>` (where the prompts allow citing ids), each line marked `(context)`, with a fixed note in the user turn (not prompt.md, so caching and the lens version stay): read them and cite them as reply targets, but don't code them. In code, a finding that codes a context utterance is left out (expected overlap, not counted as a drop), and one citing any id its chunk wasn't sent is dropped and counted (rule 3). `ChunkResults` merges a lens's chunks all or nothing: any failed chunk fails the lens (worth a retry only if no chunk was inconclusive), otherwise any inconclusive one makes it inconclusive, naming the chunk ("Chunk 2 of 4 (u0151–u0300)") and counting the others, so stored results always cover the whole meeting; the answering model is the one that answered most chunks. Evidence, reply targets and patterns are then checked against the whole session. Every chunk of every lens goes through the one cap of 4 calls; each lens's first chunk goes first (later chunks read its prompt cache once it has answered; chunks running alongside it can't), and once a chunk stops, that lens's chunks not yet sent are skipped. A running "session so far" summary is not used yet (later: it would need chunks to run in order and an extra call each).
@@ -434,7 +433,7 @@ Claude-only features (caching, forced tool use, batches) sit behind capability f
 
 ## Agentic assistant and MCP server
 
-The lenses are exposed once, as an MCP server. `huddlefield ask`, the Python assistant and any external Claude client reuse that server.
+The lenses are exposed once, as an MCP server. `huddlefield ask` and any external Claude client reuse that server.
 
 **MCP server (`Huddlefield.Mcp`, C#, official MCP C# SDK)**
 
@@ -458,7 +457,7 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
   - Patterns need `group` from everyone in them.
   - A person filter on `get_findings`, and `compare_sessions`, also need that person's `role_profile`. A query over one session doesn't need it, but there only people who grant `role_profile` appear by pseudonym; the rest get per-result labels (ADR 0013, amended in M6 Step 3a).
   - Anything left out is counted ("1 finding not shown"), never named.
-- **Outside the server's reach:** the store file itself. Claude Desktop and Claude Code have file tools that could read the SQLite file, so their setup denies the store's folder to them: `.mcp.json` and deny rules in `.claude/settings.json` for Claude Code, a documented folder rule for Claude Desktop (`docs/mcp-clients.md`, M6 Step 5). Claude Code's shell can still read a file a pattern rule doesn't name; that residue is documented there. Only the Python assistant has the `PreToolUse` hook.
+- **Outside the server's reach:** the store file itself. Claude Desktop and Claude Code have file tools that could read the SQLite file, so their setup denies the store's folder to them: `.mcp.json` and deny rules in `.claude/settings.json` for Claude Code, a documented folder rule for Claude Desktop (`docs/mcp-clients.md`, M6 Step 5). Claude Code's shell can still read a file a pattern rule doesn't name; that residue is documented there.
 - **Resources (static data, no store read, no consent check; M6 Step 4):** `lens://<id>` per shipped lens: metadata from lens.json and the codes section of prompt.md (the first heading after `# Role`), never the model instructions, so the model can read what a code means. `playbook://<id>` per playbook entry: trigger in words, remedies with audience, success check; a reference for explaining a suggestion the CLI made, never for suggesting remedies about a person (only `huddlefield analyze` does that, with its consent checks; ADR 0012). The CLI loads both through the Llm loaders and passes them in, so Mcp never references Llm.
 - **Instructions (sent at initialize; static, M6 Step 5):** the user is the coach; people are pseudonyms or per-result labels, and a name is asked back as a pseudonym the coach looks up with `huddlefield people list`; no text; left-out items are counted, never inferred; behaviour, not personality. Added after the try-out showed models taking the user for a team member.
 - **Prompts:** `debrief(session_id)`: a fixed template (no store read) that walks `get_session_metrics`, `get_findings`, the lens resources and, for a notable change, `compare_sessions`; it repeats the rules (behaviour not personality, pseudonyms only, withheld items as counts, no remedies for a person). An unknown URI, an unknown prompt or a bad argument is a protocol error with a fixed message (ADR 0013, amended in M6 Step 4).
@@ -466,7 +465,7 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
 
 **`huddlefield ask` (.NET, ADR 0019)**
 
-- Answers the same open questions as the Python assistant below, without Python. `Huddlefield.Cli` runs the MCP server in
+- Answers open questions across many sessions, such as "How has P3's participation changed since March?". `Huddlefield.Cli` runs the MCP server in
   process (`SessionTools`, over in-memory pipes) and refuses to start unless it offers exactly the four tools; every call goes
   through the server's own consent checks.
 - `QuestionRunner` in `Huddlefield.Llm` holds the loop behind `IChatClient` and gets the tools as a list, so Llm knows nothing
@@ -477,51 +476,16 @@ Every MCP client is a Claude app, so everything a tool returns goes to a model; 
   The writer's call is reserved from the start, and the researcher has to sum up once another round wouldn't fit. Prices are in `ModelPrices`, shared with the evals;
   a model without one is refused, and a test pins the model ids they were checked for. No refusal fallback here. Not
   counted: a call that failed or timed out, which the SDK may retry up to three times.
-- Names, confirmation and follow-ups work as in the Python assistant, but people and consent are read straight from the store
-  (`AskPeople`), before the coded question is shown and again after Enter. If anything changed, the earlier exchanges are
-  forgotten and the question is coded and shown again. History is in memory only (`AskHistory`).
+- Names: on the coach's machine, each name in the question becomes its pseudonym before sending, and each pseudonym in the
+  answer becomes the name (`--codes` leaves the answer as Claude wrote it). The coach sees the coded question and presses
+  Enter before every send; `--yes` skips that for scripts. Nothing is sent if the names can't be read or one fits two
+  people. A name code can't recognize (misspelled, or not in the workspace) stays as typed, which is why the coach looks
+  first. `anon-N` labels are never resolved.
+- Follow-ups: each is a new paid question with its own cap that carries the earlier coded exchanges, in memory only
+  (`AskHistory`). People and consent are read from the store (`AskPeople`) before the coded question is shown and again
+  after Enter. If anything changed, the earlier exchanges are forgotten and the question is coded and shown again.
 - The answer goes to stdout, everything else to stderr. `--check-only` is free and needs no key. Exit codes: 0 done, 1 the
   last question failed, 2 a problem to fix first, 130 stopped.
-
-**Session assistant (`assistant/`, Python, Claude Agent SDK)**
-
-- Answers open questions across many sessions. Examples: "How has P3's participation changed since March?" or "Which sessions had unresolved conflict?"
-- Connects to the MCP server and is allowed only the Huddlefield tools. Five layers, each tested (M6 Steps 6 and 7):
-  1. `tools=["Agent"]` removes every built-in tool (files, shell, web) except the one that starts subagents.
-  2. One stdio server, `huddlefield mcp --team … [--db …]`, with `strict_mcp_config` (no `.mcp.json` or user MCP config)
-     and `setting_sources=[]` (no user or project settings, hooks or `CLAUDE.md`).
-     Claude Code's auto memory and `CLAUDE.md` files are switched off in the run's environment.
-  3. `allowed_tools` is exactly `Agent` and the four `mcp__huddlefield__…` tools, with `permission_mode="dontAsk"`:
-     anything else is denied, never prompted.
-  4. A hook (`PreToolUse`, failing closed) decides per calling agent and denies every other call with a fixed reason:
-     the coordinator may only start the `researcher` or the `writer`; the researcher may call only the four tools; the
-     writer may call nothing; any other agent type or a partial agent context is denied. Nothing can return raw
-     transcript text (ADR 0013). That rule is enforced in code, not left to the prompt. A text
-     opt-in, once transcripts are retained, needs an ADR amendment first. MCP resources (`lens://`, `playbook://`) are
-     not allowed yet.
-  5. Before any model call, a free startup check lists the server's tools and refuses to start if one is added or
-     missing, so a new server tool (a paid `run_lens`, say) needs the allowlist and ADR 0013 changed together.
-- The model is picked by name from `lenses/models.json` (default `sonnet`); the key comes from
-  `HUDDLEFIELD_ANTHROPIC_API_KEY` and is set as `ANTHROPIC_API_KEY` for the SDK's subprocess; other Claude logins,
-  endpoints and providers (and the Huddlefield variable itself) are cleared there. That subprocess and the server still
-  inherit the rest of the coach's environment. Each question is one paid Agent SDK run, capped at 20 turns and $1.00.
-- Subagents (M6 Step 7): the coordinator starts a "researcher", which pulls sessions, metrics, findings and trends
-  with the tools and returns a pseudonym-only summary with session ids, then a "writer", which has no tools and
-  drafts the debrief from that summary alone. Each runs in its own context; only the summary and the draft reach the
-  coordinator. All three use the coach's `--model` (`inherit`). The 20-turn cap counts the coordinator's turns; the
-  researcher stops at 12 and the writer at 3 each time it is started, and the $1.00 cap covers the whole run.
-  The hook allows a spawn only in the foreground with a task and nothing else (no `model`, `isolation` or `cwd`).
-  Tests replay one recorded run on the synthetic try-out store (system messages dropped, model ids replaced by names).
-- Names (M8): the assistant reads `huddlefield people list` and, on the coach's machine, replaces each name in the
-  question with its pseudonym before sending and each pseudonym in the answer with the name (`--codes` leaves the answer
-  as Claude wrote it). The coach sees the coded question and presses Enter before every send; `--yes` skips that for
-  scripts. Nothing is sent if the names can't be read or one fits two people. A name code can't recognize (misspelled,
-  or not in the workspace) stays as typed, which is why the coach looks first. `anon-N` labels are never resolved.
-- Follow-ups (M8): each is a new run with its own caps that carries the earlier coded exchanges, held in memory only.
-  They are cleared when `people list` or `consent list` changes or can't be read, checked before the coded question is
-  shown and again before it is sent. The SDK's CLI saves no transcript of a run.
-- Not in releases (ADR 0019): `huddlefield ask` replaces it there. It stays in the repo with its tests, for safety and
-  correctness fixes only. The core product never depends on it.
 
 ## Repo layout and tooling
 
@@ -549,7 +513,6 @@ huddlefield/
     Huddlefield.Api/              # minimal ASP.NET Core API (self-host + base for cloud)
   lenses/                       # one folder per lens (see Lens modules)
   playbook/                     # remedy entries as JSON, plus selection/ (M5, ADR 0012)
-  assistant/                    # Python Agent SDK package
   evals/                        # gold-labelled fixtures, runners, baseline scores
   tests/                        # xUnit unit + integration tests
   deploy/                       # Dockerfile, docker-compose, Bicep for self-host on Azure
@@ -560,13 +523,13 @@ huddlefield/
 
 | Area | Choice |
 | --- | --- |
-| Language and runtime | .NET 10 LTS (.NET 8 support ends November 2026), Python 3.12 or later for `assistant/` (CI tests 3.12 and 3.14) |
+| Language and runtime | .NET 10 LTS (.NET 8 support ends November 2026) |
 | LLM access | `Anthropic` NuGet (official C# SDK) via `Microsoft.Extensions.AI` |
-| MCP | Official MCP C# SDK; Claude Agent SDK (Python) for the assistant |
+| MCP | Official MCP C# SDK |
 | Speech to text | whisper.cpp via Whisper.net bindings, local |
 | Storage | SQLite locally; Azure SQL or Cosmos DB plus Blob Storage in cloud |
-| Testing | xUnit, Verify (snapshot tests of reports), pytest |
-| Quality | Roslyn analyzers, `dotnet format`, ruff, Dependabot, CodeQL |
+| Testing | xUnit, Verify (snapshot tests of reports) |
+| Quality | Roslyn analyzers, `dotnet format`, Dependabot, CodeQL |
 | Supply chain | SBOM (Syft) per release, signed containers |
 | Dev workflow | Claude Code locally, guided by CLAUDE.md, skills and hooks |
 
@@ -632,7 +595,7 @@ GitHub Actions runs everything. Claude Code takes part in CI only in headless mo
 | `lens-contract.yml` (planned; today `ci.yml` runs the lens contract tests) | PR touching `lenses/` | Validate lens.json + schema.json, run fixtures against a **recorded** model response (no live calls) | No |
 | `claude-review.yml` | PR from this repo opened or ready for review, or labelled `claude-review` (never forks, never `pull_request_target`) | Claude Code reviews the diff against CLAUDE.md rules in a `review` job (`contents: read`, `id-token: write`: OIDC federation, no stored key); a separate `post` job (no API access, `pull-requests: write`) posts or updates one advisory comment. It cannot push. Its rules come from the base commit. Dormant until the federation rule's ids are set (it skips with a notice). | Yes: `-p --restricted`, only Read, Grep and Glob, $1.00 cap per run |
 | Eval gate (local today: `scripts/eval-gate.ps1`; a CI workflow is a todo) | Before a release tag and after prompt changes, run by the developer (paid, ask first) | Live lens tests, then the selection eval compared metric by metric with `evals/selection/baseline.json` (a drop below mean − max(ci95, 0.02) fails); writes the committed `evals/gate/last.json` with a hash of the lens, playbook, synthesis and eval files. `.githooks/pre-push` refuses a `v*` tag unless the free `gate-check` passes (ADR 0014, Step 3 amendment) | Yes: the product's own calls |
-| `release.yml` | Tag `vX.Y.Z` on `main` (`workflow_dispatch`: dry run, no release) | Refuses unless `gate-check` passes; build, recorded tests, pack the dotnet tool with the tag's version and check the installed package; a `downloads` job builds six self-contained single-file downloads (win, linux, osx; x64 and arm64), each OS its own, and runs the host one (`scripts/test-download.ps1`); a GitHub Release with the `.nupkg`, downloads, `SHA256SUMS` and notes from the milestone's `docs/plan.md` section and learning-log entry. The tool and every download carry `THIRD-PARTY-NOTICES.md` and `third-party/` (`scripts/third-party-notices.ps1 -Check`) (ADR 0016). The Python assistant is not released (ADR 0019). A read-only `build` job runs the repo's code; a `release` job with `contents: write` runs none of it (ADR 0014, Step 4 amendment). Planned: nuget.org once the repo is public (M8 Step 6), code signing and notarization, Docker image to GHCR, SBOM + provenance, Claude-drafted notes | No (Claude-drafted notes planned) |
+| `release.yml` | Tag `vX.Y.Z` on `main` (`workflow_dispatch`: dry run, no release) | Refuses unless `gate-check` passes; build, recorded tests, pack the dotnet tool with the tag's version and check the installed package; a `downloads` job builds six self-contained single-file downloads (win, linux, osx; x64 and arm64), each OS its own, and runs the host one (`scripts/test-download.ps1`); a GitHub Release with the `.nupkg`, downloads, `SHA256SUMS` and notes from the milestone's `docs/plan.md` section and learning-log entry. The tool and every download carry `THIRD-PARTY-NOTICES.md` and `third-party/` (`scripts/third-party-notices.ps1 -Check`) (ADR 0016). A read-only `build` job runs the repo's code; a `release` job with `contents: write` runs none of it (ADR 0014, Step 4 amendment). Planned: nuget.org once the repo is public (M8 Step 6), code signing and notarization, Docker image to GHCR, SBOM + provenance, Claude-drafted notes | No (Claude-drafted notes planned) |
 | `cloud-deploy.yml` (private repo) | Merge to `main` | Bicep what-if, deploy to staging Container Apps, smoke test, manual approval to production | No |
 
 **Rules that keep CI safe and cheap:**
@@ -671,7 +634,7 @@ Building Huddlefield in this order gives hands-on time in all five Claude Certif
 
 | Domain (weight) | Where you practise it in Huddlefield |
 | --- | --- |
-| Agentic architecture (27%) | Workflow-vs-agent split; parallel lenses; synthesis over lens outputs; Agent SDK assistant with subagents and hooks |
+| Agentic architecture (27%) | Workflow-vs-agent split; parallel lenses; synthesis over lens outputs; the researcher and writer steps of `huddlefield ask` |
 | Claude Code configuration (20%) | CLAUDE.md hierarchy, `.claude/settings.json` permissions, skills, subagents, hooks, plan mode, headless `-p` in GitHub Actions |
 | Prompt engineering and structured output (20%) | Lens prompts with framework definitions and few-shot examples, XML-tagged transcript, forced tool use with JSON Schema, validation-retry loop |
 | Tool design and MCP (18%) | Huddlefield.Mcp: tool naming and descriptions, typed inputs, structured errors, resources vs tools vs prompts, stdio vs HTTP transport |
@@ -693,7 +656,6 @@ The milestone order is in `docs/implementation-plan.md`. Write a short ADR in `d
 ## Sources
 
 - [Claude C# SDK docs](https://platform.claude.com/docs/en/api/sdks/csharp)
-- [Claude Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview)
 - [EU AI Act workplace emotion-recognition guidance (HCAMag)](https://hcamag.com/au/specialisation/employment-law/eus-new-ai-act-restricts-emotion-recognition-systems-in-workplaces/524294)
 - [Emotion AI vs sentiment analysis (UC Today)](https://www.uctoday.com/workplace-management/eu-ai-act-shock-emotion-recognition-is-now-illegal-at-work-so-why-is-your-vendor-still-selling-it/)
 - [CCA Foundations exam overview (CloudThat)](https://www.cloudthat.com/resources/?p=78732)

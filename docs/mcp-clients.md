@@ -88,7 +88,7 @@ above the store.** If you grant a parent folder by mistake, remove it before usi
 
 - **Shell commands.** Claude Code's Bash tool could still read the file with a generic command (`Get-Content`,
   `type`). Pattern rules can't list every one, and native Windows has no command sandbox. Don't add broad Bash allow
-  rules, and decline any command that touches `.huddlefield`. The Python assistant (M6 Step 6) has no shell at all.
+  rules, and decline any command that touches `.huddlefield`.
 - **CLI output.** The CLI is for the coach and prints names (`analyze`, `trend`, `people list`). In this repo it runs
   without a prompt only with `--db .huddlefield/...` (synthetic data) and no `..`, second `--db` or quoted value (a
   quoted value could hide the `--db` text); against a real store Claude Code asks first, and

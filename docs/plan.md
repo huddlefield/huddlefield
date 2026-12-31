@@ -260,8 +260,8 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
     - [x] From the manual run before going public: the assistant prints names (`--codes` keeps P1; ADR 0013 amended), says
       when the API key is rejected, and no longer shows the claude.ai connectors notice
     - [x] Assistant follow-up questions, with typed names turned into codes before anything is sent
-    - [x] The assistant in .NET, `huddlefield ask` (ADR 0019; the Python one stays in the repo, fixes only)
-      - [x] The decision and the name rules (`QuestionNames` in Privacy; same cases as `names.py`)
+    - [x] The assistant in .NET, `huddlefield ask` (ADR 0019; the Python one was removed on 2026-12-30)
+      - [x] The decision and the name rules (`QuestionNames` in Privacy)
       - [x] The command: tool loop in Llm, $1.00 cap in code, confirmation and follow-ups, a free `--check-only` in CI
       - [x] Compared on three practice questions (same findings, a third of the cost): releases ship only `ask`; guides updated
     - [x] A totals-only report to share with management, and consent wording on who sees results (ADR 0020)

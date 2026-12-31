@@ -4,8 +4,7 @@ using Microsoft.Extensions.AI;
 namespace Huddlefield.Cli.Tests;
 
 /// <summary>
-/// <c>huddlefield ask</c> on a real store and the real server in process; only Claude is invented. The cases match the
-/// Python assistant's <c>test_conversation.py</c>.
+/// <c>huddlefield ask</c> on a real store and the real server in process; only Claude is invented.
 /// </summary>
 public sealed class AskCommandTests : IAsyncLifetime
 {

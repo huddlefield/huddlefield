@@ -15,7 +15,6 @@ namespace Huddlefield.Privacy;
 /// matching here ignores case and accents and knows titles, companies, nicknames and names in unspaced scripts. A misspelled
 /// name, or someone outside the workspace, stays as typed, which is why the coach sees the coded question before it is
 /// sent.</para>
-/// <para>The Python assistant's <c>names.py</c> holds the same rules (ADR 0019): change both.</para>
 /// </remarks>
 public sealed partial class QuestionNames
 {

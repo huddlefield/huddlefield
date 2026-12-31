@@ -16,7 +16,6 @@ turn-taking) and produces reports with trends and suggestions for coaches.
 ## Stack
 - .NET 10 (LTS), C# latest, nullable enabled, warnings as errors.
 - Claude via the official `Anthropic` NuGet package, always behind `Microsoft.Extensions.AI.IChatClient`.
-- Python 3.12 or later, only in `assistant/` (Claude Agent SDK; develop on 3.12, CI also runs 3.14). Nothing in `src/` depends on Python.
 - Dev OS: Windows 10/11, PowerShell 7. Scripts must run in `pwsh`.
 
 ## Layout
@@ -96,21 +95,14 @@ turn-taking) and produces reports with trends and suggestions for coaches.
   tag per push (ADR 0014). The script runs the free `-- gate --preflight` before anything paid. Running the gate in CI is a todo.
 - Release (`.github/workflows/release.yml`, ADR 0014): pushing a `vX.Y.Z` tag on `main` after the close PR runs
   `gate-check` again (so `--no-verify` doesn't skip it), builds, tests and packs the tool with the tag's version, and
-  creates a GitHub release with the `.nupkg`, six self-contained downloads (no Python assistant, ADR 0019), `SHA256SUMS`
+  creates a GitHub release with the `.nupkg`, six self-contained downloads, `SHA256SUMS`
   and notes from `scripts/release-notes.ps1 -Tag vX.Y.Z` (the plan's
   `(done, vX.Y.Z)` section and the learning-log entry, both needed; `.githooks/pre-push` checks them too). No registry publish (ADR 0016). Check locally (free):
   `pwsh -NoProfile -File scripts/test-tool-package.ps1 -Version 0.0.0-local`, `scripts/test-download.ps1 -Version 0.0.0-local -Smoke`
-  (host RID; `-Rid <rid> -Out <dir>` builds another), `assistant/.venv/Scripts/python assistant/scripts/build_dist.py --out <dir> --smoke`.
+  (host RID; `-Rid <rid> -Out <dir>` builds another).
 - Third-party notices: `pwsh -NoProfile -File scripts/third-party-notices.ps1` regenerates `THIRD-PARTY-NOTICES.md` and
   `third-party/` after a dependency change (commit them; `-Check` fails in CI otherwise, and on a license off the
-  MIT/Apache-2.0/BSD allowlist). The assistant's `assistant/THIRD-PARTY-NOTICES.md` is by hand; a test checks its pins.
-- Python assistant (`assistant/`; replaced by `ask`, not released, safety and correctness fixes only (ADR 0019); venv in `assistant/.venv`, see `assistant/README.md`): from the repo root,
-  `assistant/.venv/Scripts/python -m huddlefield_assistant --team <team> [--db <path>] --huddlefield "dotnet run --project
-  src/Huddlefield.Cli --no-build --" "question"` (paid per question: ask first; it shows the coded question and waits for Enter, so add `--yes` without a terminal); `--check-only` only checks the server's
-  tools (free). Tests in `assistant/`: `pytest`, `ruff format --check .`, `ruff check .`, `pip-audit --skip-editable`.
-  A researcher subagent uses the tools and a writer subagent drafts the debrief; the replay tests use
-  `assistant/tests/recordings/debrief.json`. Re-record it (paid, ask first): `assistant/.venv/Scripts/python
-  assistant/scripts/record_run.py` (try-out store only).
+  MIT/Apache-2.0/BSD allowlist).
 
 ## Architecture rules (do not break)
 1. Workflow, not agent: the pipeline order is fixed in code. Claude is called only for bounded,
