@@ -234,7 +234,7 @@ public static class AnalyzeCommand
 
         if (result.ConsentProblems.Count > 0)
         {
-            await error.WriteAsync(ExplainConsent(result.ConsentProblems, identity, file.Name)).ConfigureAwait(false);
+            await error.WriteAsync(ExplainConsent(result.ConsentProblems, identity, file.Name, request.DatabasePath)).ConfigureAwait(false);
             return 1;
         }
 
@@ -301,7 +301,7 @@ public static class AnalyzeCommand
         return stored is null || failed.Any(l => !l.CanRetry) ? 1 : failed.Count > 0 ? 2 : 0;
     }
 
-    private static string ExplainConsent(IReadOnlyList<ConsentGap> gaps, IdentityOutcome identity, string fileName)
+    private static string ExplainConsent(IReadOnlyList<ConsentGap> gaps, IdentityOutcome identity, string fileName, string databasePath)
     {
         var lines = new List<string>
         {
@@ -309,7 +309,7 @@ public static class AnalyzeCommand
         };
         lines.AddRange(gaps.Select(g =>
             $"- {g.Participant.Pseudonym} ({identity.PersonNames.GetValueOrDefault(g.Participant.Id, g.Participant.DisplayLabel)}): {g.Reason}"));
-        lines.Add($"Record consent with: huddlefield consent new | record | verbal | attest --person <P…> --team \"{identity.Workspace}\" (see huddlefield consent --help).");
+        lines.Add($"Record consent with: huddlefield consent new | record | verbal | attest --person <P…> --team \"{identity.Workspace}\"{StoreAccess.DbOption(databasePath)} (see huddlefield consent --help).");
         lines.Add("");
         return string.Join(Environment.NewLine, lines);
     }

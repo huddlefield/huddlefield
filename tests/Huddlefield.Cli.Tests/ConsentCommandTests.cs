@@ -478,6 +478,7 @@ public sealed class ConsentCommandTests : IDisposable
 
         Assert.Equal(1, run.ExitCode);
         Assert.Contains("No person 'P9' in workspace 'Alpha'", run.Error, StringComparison.Ordinal);
+        Assert.Contains($"huddlefield people list --team \"Alpha\" --db \"{temp.DatabasePath}\"", run.Error, StringComparison.Ordinal);
     }
 
     [Fact]

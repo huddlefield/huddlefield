@@ -106,8 +106,7 @@ public static class McpCommand
     /// <summary>Checks the store and the workspace before serving (also for <c>ask</c>): null when usable, else the exit code.</summary>
     internal static async Task<int?> CheckAsync(string team, string fullPath, TextWriter error, CancellationToken cancellationToken)
     {
-        // The server is usually started with --db from a client's config, so the hint names it too.
-        var noWorkspace = $"No workspace '{team.Trim()}' in {fullPath}: create it with: {StoreAccess.CreateWorkspaceHint(team)} --db \"{fullPath}\"";
+        var noWorkspace = $"No workspace '{team.Trim()}' in {fullPath}: create it with: {StoreAccess.CreateWorkspaceHint(team, fullPath)}";
         try
         {
             // The server opens the store read-only on every call; this first open only checks it can.

@@ -178,10 +178,10 @@ public sealed class AnalyzeIdentityTests : IDisposable
             string.Join(Environment.NewLine,
                 "2 speaker labels in offsite-compliance.vtt are not linked to a person in workspace 'Alpha':",
                 "- \"Bea Novak\": maybe P2 (Novak, Bea)",
-                "    huddlefield people link \"Bea Novak\" --to P2 --team \"Alpha\"",
-                "    or, if this is someone new: huddlefield people new \"Bea Novak\" --team \"Alpha\" --name \"<real name>\"",
+                $"    huddlefield people link \"Bea Novak\" --to P2 --team \"Alpha\" --db \"{temp.DatabasePath}\"",
+                $"    or, if this is someone new: huddlefield people new \"Bea Novak\" --team \"Alpha\" --db \"{temp.DatabasePath}\" --name \"<real name>\"",
                 "- \"Chen Wu\": no match",
-                "    huddlefield people new \"Chen Wu\" --team \"Alpha\" --name \"<real name>\"",
+                $"    huddlefield people new \"Chen Wu\" --team \"Alpha\" --db \"{temp.DatabasePath}\" --name \"<real name>\"",
                 "Then run analyze again.",
                 ""),
             run.Error);
@@ -222,8 +222,10 @@ public sealed class AnalyzeIdentityTests : IDisposable
         Assert.Empty(run.Output);
         Assert.StartsWith("No workspace 'Beta'", run.Error, StringComparison.Ordinal);
         Assert.Contains("checks each person's consent before any analysis", run.Error, StringComparison.Ordinal);
-        Assert.Contains("huddlefield workspace init \"Beta\"", run.Error, StringComparison.Ordinal);
-        Assert.Contains("huddlefield consent new", run.Error, StringComparison.Ordinal);
+        var store = $"--db \"{temp.DatabasePath}\"";
+        Assert.Contains($"huddlefield workspace init \"Beta\" {store}", run.Error, StringComparison.Ordinal);
+        Assert.Contains($"huddlefield people new \"<speaker label>\" --team \"Beta\" {store}", run.Error, StringComparison.Ordinal);
+        Assert.Contains($"huddlefield consent new --person <P1> --team \"Beta\" {store}", run.Error, StringComparison.Ordinal);
     }
 
     [Fact]

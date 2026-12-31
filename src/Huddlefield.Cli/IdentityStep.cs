@@ -26,9 +26,9 @@ internal static class IdentityStep
         var name = team.Trim();
         var setUp = string.Join(Environment.NewLine,
             $"No workspace '{name}' in {fullPath}. Huddlefield checks each person's consent before any analysis, so set the team up first:",
-            $"  {StoreAccess.CreateWorkspaceHint(team)}",
-            $"  huddlefield people new \"<speaker label>\" --team \"{name}\"   (once per speaker)",
-            $"  huddlefield consent new --person <P1> --team \"{name}\"   (then consent record, verbal or attest)");
+            $"  {StoreAccess.CreateWorkspaceHint(team, fullPath)}",
+            $"  huddlefield people new \"<speaker label>\" --team \"{name}\"{StoreAccess.DbOption(fullPath)}   (once per speaker)",
+            $"  huddlefield consent new --person <P1> --team \"{name}\"{StoreAccess.DbOption(fullPath)}   (then consent record, verbal or attest)");
         try
         {
             // No store yet: say how to start, but don't create one.
@@ -73,7 +73,7 @@ internal static class IdentityStep
                 return new IdentityOutcome(IdentityResolver.Apply(session, resolution), workspace.Name, otherNames, ids, names, consents, absent);
             }
 
-            await error.WriteAsync(Explain(resolution, fileName, workspace.Name)).ConfigureAwait(false);
+            await error.WriteAsync(Explain(resolution, fileName, workspace.Name, fullPath)).ConfigureAwait(false);
             return null;
         }
         catch (Exception ex) when (StoreAccess.IsStoreError(ex))
@@ -83,10 +83,10 @@ internal static class IdentityStep
         }
     }
 
-    private static string Explain(IdentityResolution resolution, string fileName, string workspace)
+    private static string Explain(IdentityResolution resolution, string fileName, string workspace, string databasePath)
     {
         var text = new StringBuilder();
-        var team = $"--team \"{workspace}\"";
+        var team = $"--team \"{workspace}\"{StoreAccess.DbOption(databasePath)}";
         var unlinked = resolution.Unlinked;
         if (unlinked.Count > 0)
         {

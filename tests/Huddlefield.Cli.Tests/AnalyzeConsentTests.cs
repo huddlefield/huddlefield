@@ -59,7 +59,7 @@ public sealed class AnalyzeConsentTests : IDisposable
             string.Join(Environment.NewLine,
                 "Consent is missing for 1 speaker in offsite-compliance.vtt (workspace 'Alpha'), so nothing was analysed:",
                 "- P3 (Chen Wu): no consent recorded",
-                "Record consent with: huddlefield consent new | record | verbal | attest --person <P…> --team \"Alpha\" (see huddlefield consent --help).",
+                $"Record consent with: huddlefield consent new | record | verbal | attest --person <P…> --team \"Alpha\" --db \"{temp.DatabasePath}\" (see huddlefield consent --help).",
                 ""),
             run.Error);
     }

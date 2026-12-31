@@ -19,7 +19,7 @@ public static class PeopleCommand
             if (people.Count == 0)
             {
                 await output.WriteLineAsync(
-                    $"Workspace '{workspace.Name}' has no people yet. Add them with: huddlefield people new \"<label>\" --team \"{workspace.Name}\"")
+                    $"Workspace '{workspace.Name}' has no people yet. Add them with: huddlefield people new \"<label>\" --team \"{workspace.Name}\"{StoreAccess.DbOption(databasePath)}")
                     .ConfigureAwait(false);
                 return 0;
             }
@@ -69,7 +69,7 @@ public static class PeopleCommand
         return await WorkspaceAccess.WithWorkspaceAsync(team, databasePath, error, async (database, workspace) =>
         {
             var people = await PersonStore.ListAsync(database, workspace, cancellationToken).ConfigureAwait(false);
-            var (target, problem) = WorkspaceAccess.FindPerson(people, person, workspace);
+            var (target, problem) = WorkspaceAccess.FindPerson(people, person, workspace, databasePath);
             if (target is null)
             {
                 await error.WriteLineAsync(problem).ConfigureAwait(false);
@@ -98,8 +98,8 @@ public static class PeopleCommand
         {
             ArgumentNullException.ThrowIfNull(output);
             var people = await PersonStore.ListAsync(database, workspace, cancellationToken).ConfigureAwait(false);
-            var (a, problemA) = WorkspaceAccess.FindPerson(people, first, workspace);
-            var (b, problemB) = WorkspaceAccess.FindPerson(people, second, workspace);
+            var (a, problemA) = WorkspaceAccess.FindPerson(people, first, workspace, databasePath);
+            var (b, problemB) = WorkspaceAccess.FindPerson(people, second, workspace, databasePath);
             if (a is null || b is null)
             {
                 await error.WriteLineAsync(problemA ?? problemB).ConfigureAwait(false);
