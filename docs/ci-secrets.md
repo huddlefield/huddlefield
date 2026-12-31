@@ -3,7 +3,7 @@
 Every credential a GitHub Actions run can hold, who reads it and why (ADR 0014, M7 Step 5). `scripts/check-workflows.ps1`
 enforces the workflow side of this table on every PR. Change the table, the script and its tests in the same PR.
 
-Last checked: 2026-11-18.
+Last checked: 2026-12-30.
 
 ## Stored secrets
 
@@ -64,8 +64,8 @@ Revoking: delete the rule or the service account in the Console. Nothing in GitH
 
 They belong to a repository, so set and check them again in a new one: `gh api repos/<owner>/<repo>/actions/permissions`
 (and `/workflow`, `/selected-actions`, `/fork-pr-contributor-approval`), `/rulesets`, `/private-vulnerability-reporting`
-and `security_and_analysis` on the repository itself. Last checked: 2026-11-18, in the private repo this one started
-from; the rows from "Fork PR runs" down are for the public repo and get their first check in M8 Step 6c.
+and `security_and_analysis` on the repository itself. Last checked: 2026-12-30, every row, right after this repo went
+public (M8 Step 6c).
 
 | Setting | Value | Why |
 |---|---|---|
@@ -74,7 +74,7 @@ from; the rows from "Fork PR runs" down are for the public repo and get their fi
 | Allowed actions | GitHub-owned only, no verified creators or patterns (set) | every action in use is `actions/*` |
 | Require actions pinned to a full SHA | on (set) | GitHub refuses a tag reference even if the script were loosened |
 | Fork PR runs | approval for first-time contributors | a maintainer reads a newcomer's workflow and script changes first |
-| Ruleset on `main` | PR required (0 approvals, merge commits only); no force push or deletion; no bypass | changes reach `main` only with green CI (ADR 0014) |
+| Ruleset on `main` | PR required (0 approvals, merge commits only); no force push or deletion; no bypass | changes reach `main` only with green CI (ADR 0014). GitHub added `require_extra_approval_for_unattributed_changes` (on) by itself; if it ever blocks the only maintainer, look there first |
 | Required checks | `build (windows-latest)`, `build (ubuntu-latest)`, `assistant (windows-latest, Python 3.12)`, `assistant (ubuntu-latest, Python 3.14)`, `dco` | by job name: after a rename or a Python bump, edit the ruleset, or every PR waits for a check that never runs |
 | Secret scanning and push protection | on | GitHub refuses a push that holds a known key format |
 | Private vulnerability reporting | on | `SECURITY.md` sends reports there |
@@ -89,4 +89,6 @@ Dependabot (`.github/dependabot.yml`) proposes one grouped pin update a month; i
 2026-11-18, in the private repo this one started from: the patches of all 188 commits on all refs (`git log --all -p | grep -cE`; the bare prefix `sk-ant-`, as
 written in docs and checks, matches, so the patterns work): no key-shaped text for Anthropic (`sk-ant-`), GitHub
 (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`), AWS (`AKIA`), Slack (`xox?-`), JWTs or private-key blocks.
-The public repo starts from one commit, and GitHub secret scanning covers it from there once it is on (Repository settings, above).
+The public repo starts from one commit. 2026-12-30, before it went public: all its branches and pull request refs, the pull
+request texts and the CI logs, for the same kinds of key plus email addresses and local paths; nothing private found. GitHub
+secret scanning covers it from there (Repository settings, above).
