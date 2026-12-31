@@ -66,6 +66,6 @@ for the public repo (ADR 0014).
 **Exam link:** none — release engineering, not a Claude-specific decision.
 
 **Amended (2026-12-31, M8 Step 6d):** From the first public tag, the tool is also on nuget.org, as `Huddlefield`, owned by the
-organization `huddlefield`, and every release file has build provenance (`gh attestation verify`). The GitHub release stays
+organization `huddlefield`, and the `.nupkg` and the six downloads have build provenance (`gh attestation verify`). The GitHub release stays
 the place for the self-contained downloads. nuget.org adds its own signature to each package, so its copy is not expected to
 match the release's hash or provenance: check the release's `.nupkg` instead. PyPI is dropped with the Python assistant (ADR 0019).

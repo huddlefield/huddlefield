@@ -237,6 +237,7 @@ jobs:
 
   # Last, because a version on nuget.org can't be replaced or deleted, only unlisted. Environment `nuget` waits for the
   # maintainer's approval and takes v* tags only (docs/ci-secrets.md); approve within 7 days, while the package is kept.
+  # If it fails, use "Re-run failed jobs" within those days; "Re-run all jobs" stops at release, which exists by then.
   # Trusted publishing (ADR 0014): no stored key, and nothing from the repo runs. NuGet/login does the same exchange, but
   # isn't GitHub-owned, which the repository settings refuse.
   publish:
@@ -256,7 +257,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
-          path: .
+          # Its own folder: `dotnet` below reads global.json and nuget.config from where it runs, and a planted one could
+          # start other code beside the token.
+          path: package
 
       - name: Publish to nuget.org
         env:
@@ -265,7 +268,7 @@ jobs:
           NUGET_USER: MichaelSafro75
         run: |
           set -euo pipefail
-          package="Huddlefield.${TAG#v}.nupkg"
+          package="package/Huddlefield.${TAG#v}.nupkg"
           [ -f "$package" ] || { echo "::error::$package is missing from the build job's files."; exit 1; }
 
           oidc=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
@@ -287,5 +290,6 @@ jobs:
           echo "::add-mask::$key"
           rm -f "$answer"
 
-          # --skip-duplicate, so this job can be run again after a push that worked but reported an error.
-          dotnet nuget push "$package" --api-key "$key" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          # No --skip-duplicate: it turns every refusal with HTTP 409 into a green job, also when nothing was published.
+          dotnet nuget push "$package" --api-key "$key" --source https://api.nuget.org/v3/index.json \
+            || { echo "::error::The push failed. After HTTP 409, look on nuget.org first: an earlier attempt may have published this version."; exit 1; }

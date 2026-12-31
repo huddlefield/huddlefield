@@ -6,6 +6,7 @@
 #   - every action is GitHub-owned and pinned to a full commit SHA with its version as a comment;
 #   - no trigger that runs with secrets on code from forks, and no `${{ }}` inside a `run:` script (injection);
 #   - every checkout leaves no token in .git/config;
+#   - the release jobs that hold a write scope or an OIDC token run on a tag push only and take nothing from the repo;
 #   - no repository secrets at all; the job token, OIDC tokens and environments only in the audited jobs.
 param([string]$Dir = (Join-Path $PSScriptRoot '../.github/workflows'))
 
@@ -16,6 +17,8 @@ $writeScopes = @{ 'claude-review.yml/review' = @('id-token'); 'claude-review.yml
   'release.yml/attest' = @('id-token', 'attestations'); 'release.yml/publish' = @('id-token') }
 $tokenJobs = @('claude-review.yml/post', 'release.yml/release')
 $environments = @{ 'claude-review.yml/review' = 'claude-review'; 'release.yml/publish' = 'nuget' }
+# These sign, release or publish what other jobs built: no checkout, no repo code, no read scope, tag pushes only.
+$noRepoCode = @('release.yml/attest', 'release.yml/release', 'release.yml/publish')
 
 function Get-Indent([string]$line) { ($line -replace '^(\s*).*', '$1').Length }
 
@@ -84,6 +87,14 @@ foreach ($file in $files) {
       }
     }
 
+    if ($job -in $noRepoCode) {
+      if ($body -notmatch "(?m)^    if: github\.event_name == 'push'$") { $failures.Add("${job}: must run on a tag push only (if: github.event_name == 'push').") }
+      foreach ($u in [regex]::Matches($body, '(?m)^\s*(?:-\s+)?uses:\s*([^@\s]+)')) {
+        if ($u.Groups[1].Value -notin 'actions/download-artifact', 'actions/attest') { $failures.Add("${job}: may not use $($u.Groups[1].Value); it takes only the other jobs' files.") }
+      }
+      if ($body -match '\b(pwsh|powershell|git|scripts/|gh repo|gh api)\b|\bdotnet (?!nuget push )') { $failures.Add("${job}: may not run '$($Matches[0].Trim())'; nothing from the repo runs here.") }
+      if ($perm.Success -and $perm.Groups[2].Value -match ':\s*read\s*$') { $failures.Add("${job}: needs no read scope.") }
+    }
     if ($body -match 'github\.token|GITHUB_TOKEN' -and $job -notin $tokenJobs) { $failures.Add("${job}: may not use the job token.") }
     if ($body -match 'ACTIONS_ID_TOKEN_REQUEST' -and $allowed -notcontains 'id-token') { $failures.Add("${job}: may not request an OIDC token.") }
     $envMatch = [regex]::Match($body, '(?m)^    environment:\s*(\S+)\s*$')

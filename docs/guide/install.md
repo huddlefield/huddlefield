@@ -53,7 +53,7 @@ The hash shows that the download is complete. To also check that this project's 
 [GitHub CLI](https://cli.github.com) (sign in first with `gh auth login`):
 
 ```
-gh attestation verify <file> --repo huddlefield/huddlefield
+gh attestation verify <file> --repo huddlefield/huddlefield --signer-workflow huddlefield/huddlefield/.github/workflows/release.yml --source-ref refs/tags/v<version>
 ```
 
 This works for every archive and for the `.nupkg` on the release page.

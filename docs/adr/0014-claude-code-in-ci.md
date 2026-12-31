@@ -184,4 +184,6 @@ nuget.org by trusted publishing, so CI still holds no stored secret.
 | Before the push | **An approval in environment `nuget` (chosen)** | A last look, as a version can't be replaced or deleted, only unlisted | A click per release, within 7 days |
 | Before the push | Automatic after the tag | Nothing to remember | A wrong tag is public at once |
 
-If `publish` fails, the GitHub release stands and the job can be run again.
+If `publish` fails, the GitHub release stands; use "Re-run failed jobs" within 7 days ("Re-run all jobs" stops at the release
+that already exists). The push has no `--skip-duplicate`, which would show a refused push as a success.
+`check-workflows.ps1` refuses a checkout, repo code or a run without a tag in `attest`, `release` and `publish`.
