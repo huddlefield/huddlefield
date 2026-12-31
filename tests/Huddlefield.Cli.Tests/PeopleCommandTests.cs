@@ -75,7 +75,7 @@ public sealed class PeopleCommandTests : IDisposable
 
         Assert.Equal(0, run.ExitCode);
         Assert.Contains("no people yet", run.Output, StringComparison.Ordinal);
-        Assert.Contains("huddlefield people new", run.Output, StringComparison.Ordinal);
+        Assert.Contains($"huddlefield people new \"<label>\" --team \"Alpha\" --db \"{temp.DatabasePath}\"", run.Output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -212,7 +212,7 @@ public sealed class PeopleCommandTests : IDisposable
 
         Assert.Equal(1, run.ExitCode);
         Assert.Contains("No workspace 'Beta'", run.Error, StringComparison.Ordinal);
-        Assert.Contains("huddlefield workspace init \"Beta\"", run.Error, StringComparison.Ordinal);
+        Assert.Contains($"huddlefield workspace init \"Beta\" --db \"{temp.DatabasePath}\"", run.Error, StringComparison.Ordinal);
     }
 
     [Fact]

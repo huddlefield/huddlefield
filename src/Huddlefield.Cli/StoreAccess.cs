@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Huddlefield.Store;
 
 namespace Huddlefield.Cli;
 
@@ -29,5 +30,16 @@ internal static class StoreAccess
 
     public static string CantUse(string fullPath, Exception ex) => $"Can't use the database at {fullPath}: {ex.Message}";
 
-    public static string CreateWorkspaceHint(string team) => $"huddlefield workspace init \"{team.Trim()}\"";
+    public static string CreateWorkspaceHint(string team, string databasePath) =>
+        $"huddlefield workspace init \"{team.Trim()}\"{DbOption(databasePath)}";
+
+    /// <summary>
+    /// The <c>--db</c> part of a command a message suggests, with a leading space; empty for the default store. Without
+    /// it, a command copied from a run on another store would write to the default one.
+    /// </summary>
+    public static string DbOption(string databasePath)
+    {
+        var fullPath = Path.GetFullPath(databasePath);
+        return string.Equals(fullPath, StorePaths.Default, StringComparison.Ordinal) ? "" : $" --db \"{fullPath}\"";
+    }
 }

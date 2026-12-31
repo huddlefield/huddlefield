@@ -17,7 +17,7 @@ internal static partial class WorkspaceAccess
     public static string Describe(Person person) => $"{person.Pseudonym} ({person.DisplayName})";
 
     // A person is named by pseudonym (P3, any case) or by display name (ignoring case) when that is unambiguous.
-    public static (Person? Person, string? Problem) FindPerson(IReadOnlyList<Person> people, string reference, Workspace workspace)
+    public static (Person? Person, string? Problem) FindPerson(IReadOnlyList<Person> people, string reference, Workspace workspace, string databasePath)
     {
         var trimmed = reference.Trim();
         var matches = PseudonymReference().IsMatch(trimmed)
@@ -26,7 +26,7 @@ internal static partial class WorkspaceAccess
         return matches.Count switch
         {
             1 => (matches[0], null),
-            0 => (null, $"No person '{trimmed}' in workspace '{workspace.Name}'. See who is there: huddlefield people list --team \"{workspace.Name}\""),
+            0 => (null, $"No person '{trimmed}' in workspace '{workspace.Name}'. See who is there: huddlefield people list --team \"{workspace.Name}\"{StoreAccess.DbOption(databasePath)}"),
             _ => (null, $"Several people are called '{trimmed}' ({string.Join(", ", matches.Select(p => p.Pseudonym))}): use the pseudonym."),
         };
     }
@@ -47,7 +47,7 @@ internal static partial class WorkspaceAccess
             return 1;
         }
 
-        var noWorkspace = $"No workspace '{team.Trim()}' in {fullPath}: create it with: {StoreAccess.CreateWorkspaceHint(team)}";
+        var noWorkspace = $"No workspace '{team.Trim()}' in {fullPath}: create it with: {StoreAccess.CreateWorkspaceHint(team, fullPath)}";
         try
         {
             // A missing store means no workspace yet; don't create an empty file just to say so.

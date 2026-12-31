@@ -26,7 +26,7 @@ public static class TrendCommand
         return WorkspaceAccess.WithWorkspaceAsync(team, databasePath, error, async (database, workspace) =>
         {
             var people = await PersonStore.ListAsync(database, workspace, cancellationToken).ConfigureAwait(false);
-            var (target, problem) = WorkspaceAccess.FindPerson(people, person, workspace);
+            var (target, problem) = WorkspaceAccess.FindPerson(people, person, workspace, databasePath);
             if (target is null)
             {
                 await error.WriteLineAsync(problem).ConfigureAwait(false);

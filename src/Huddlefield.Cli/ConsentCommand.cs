@@ -209,7 +209,7 @@ public static class ConsentCommand
             var targets = new List<Person>();
             foreach (var reference in people)
             {
-                var (target, problem) = WorkspaceAccess.FindPerson(known, reference, workspace);
+                var (target, problem) = WorkspaceAccess.FindPerson(known, reference, workspace, databasePath);
                 if (target is null)
                 {
                     await error.WriteLineAsync($"{problem} Nothing was recorded.").ConfigureAwait(false);
@@ -337,7 +337,7 @@ public static class ConsentCommand
         WorkspaceAccess.WithWorkspaceAsync(team, databasePath, error, async (database, workspace) =>
         {
             var people = await PersonStore.ListAsync(database, workspace, cancellationToken).ConfigureAwait(false);
-            var (target, problem) = WorkspaceAccess.FindPerson(people, person, workspace);
+            var (target, problem) = WorkspaceAccess.FindPerson(people, person, workspace, databasePath);
             if (target is null)
             {
                 await error.WriteLineAsync(problem).ConfigureAwait(false);
