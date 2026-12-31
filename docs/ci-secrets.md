@@ -3,12 +3,12 @@
 Every credential a GitHub Actions run can hold, who reads it and why (ADR 0014, M7 Step 5). `scripts/check-workflows.ps1`
 enforces the workflow side of this table on every PR. Change the table, the script and its tests in the same PR.
 
-Last checked: 2026-12-30.
+Last checked: 2026-12-31.
 
 ## Stored secrets
 
 None. The repository and its environments hold no secret (`gh secret list` and `gh secret list --env claude-review` are
-empty), and `check-workflows.ps1` fails any workflow that names `secrets`.
+empty; `nuget` is to hold none either), and `check-workflows.ps1` fails any workflow that names `secrets`.
 
 ## Per-job credentials
 
@@ -19,7 +19,10 @@ empty), and `check-workflows.ps1` fails any workflow that names `secrets`.
 | `claude-review.yml` / `review` | `contents: read`, not kept | GitHub OIDC token (`id-token: write`), audience `https://api.anthropic.com`, exchanged by Claude Code for a short-lived Anthropic token | the only job that calls a model; runs with the PR's diff as untrusted input, so no write scope and no stored key |
 | `claude-review.yml` / `post` | `pull-requests: write`, used by `gh` | none | posts one comment; no checkout, no repository code, no API access |
 | `release.yml` / `build` | `contents: read`, not kept | none | runs the repo's code (gate-check, build, tests, pack) |
+| `release.yml` / `downloads` | `contents: read`, not kept | none | runs the repo's code (builds and checks the six downloads) |
+| `release.yml` / `attest` | `attestations: write`, used by `actions/attest` | GitHub OIDC token (`id-token: write`), exchanged with Sigstore for a short-lived signing certificate | signs where the release files were built; no checkout, runs nothing from the repo |
 | `release.yml` / `release` | `contents: write`, used by `gh` | none | creates the GitHub release; no checkout, runs nothing from the repo |
+| `release.yml` / `publish` | none | GitHub OIDC token (`id-token: write`), audience `https://www.nuget.org`, exchanged for a nuget.org key that works for an hour | pushes the package; environment `nuget`, so only after an approval; no checkout, runs nothing from the repo |
 
 Top-level `permissions: {}` in every workflow, so a new job starts with no scope until it names one.
 
@@ -50,13 +53,28 @@ In the Console (Settings, Workload identity, Connect workload, GitHub Actions), 
 
 Revoking: delete the rule or the service account in the Console. Nothing in GitHub needs rotating.
 
+## The nuget.org policy (trusted publishing)
+
+On nuget.org (username, Trusted Publishing), active since 2026-12-31:
+
+- Package owner: the organization `huddlefield`. Created by the profile in `NUGET_USER` (`release.yml`): the exchange needs
+  the creator's name, not the owner's, and the policy stops working if that person leaves the organization.
+- Repository owner `huddlefield`, repository `huddlefield`, workflow file `release.yml`, environment `nuget`. A job
+  without that environment, such as `attest`, can't get a key.
+
+GitHub environment `nuget`: the maintainer's approval before each run, and `v*` tags only. Create it before the first tag:
+GitHub makes a missing environment by itself, with no protection. Check it with
+`gh api repos/<owner>/<repo>/environments/nuget` (and `/deployment-branch-policies`).
+
+Revoking: delete the policy on nuget.org. Nothing in GitHub needs rotating.
+
 ## Outside CI
 
 | Credential | Where | Reaches CI? |
 |---|---|---|
 | `HUDDLEFIELD_ANTHROPIC_API_KEY` | the coach's user environment; the app, live tests and evals | never; the live tests and evals run locally only (ADR 0014, Step 3 amendment) |
 | `ANTHROPIC_API_KEY` | not used by the app (kept for Claude Code's own login choice) | never; the review step unsets it, as it would override federation |
-| nuget.org | none (no registry publish) | later: trusted publishing over OIDC, no key (`docs/plan.md` M7 Step 4 todo) |
+| nuget.org | the maintainer's own sign-in, with two-factor; no API key exists | never; `publish` gets its own short-lived key (above) |
 | eval gate in CI | none (deferred todo) | when it comes: its own federation rule on environment `evals`, not a key |
 
 ## Repository settings

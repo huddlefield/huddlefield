@@ -172,3 +172,16 @@ privileged `workflow_run`, which hands untrusted input to a job with credentials
 
 The `dco` job (`scripts/check-dco.ps1`, ADR 0018) runs the pull request's own copy of the script and workflow, so an
 outside PR could loosen it, like the other checks: read changes to `.github/` and `scripts/` before merging.
+
+**Amended (2026-12-31, M8 Step 6d):** `release.yml` gets two jobs that run nothing from the repo. `attest` signs build
+provenance for the seven release files before `release` uploads them. `publish` runs last and pushes the same `.nupkg` to
+nuget.org by trusted publishing, so CI still holds no stored secret.
+
+| Choice | Option | Gain | Cost |
+| --- | --- | --- | --- |
+| Getting the key | **A short script in the job (chosen)** | Only GitHub-owned actions, as the repository settings enforce | We maintain it, and it runs for real only on a tag |
+| Getting the key | The `NuGet/login` action | nuget.org's own documented way | Another publisher's code beside the OIDC token, and an exception in the settings and `check-workflows.ps1` |
+| Before the push | **An approval in environment `nuget` (chosen)** | A last look, as a version can't be replaced or deleted, only unlisted | A click per release, within 7 days |
+| Before the push | Automatic after the tag | Nothing to remember | A wrong tag is public at once |
+
+If `publish` fails, the GitHub release stands and the job can be run again.

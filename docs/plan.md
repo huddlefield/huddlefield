@@ -160,8 +160,7 @@ Claude: work only on the milestone marked (current). Tick items as they are done
   `(done, vX.Y.Z)` plan section and learning-log entry (`scripts/release-notes.ps1`, tested in `ci.yml`); a `release`
   job (`contents: write`, no checkout) creates the GitHub release with the `.nupkg`; `workflow_dispatch` is a dry run;
   no registry publish; ADR 0014 amended
-  - [ ] Todo, possible later (after the repo goes public): publish to nuget.org (trusted publishing over OIDC, Step 5's
-    pattern); Claude-drafted release notes (needs an app key in CI). Release notes copy the plan section and the
+  - [ ] Todo, possible later: Claude-drafted release notes (needs an app key in CI). Release notes copy the plan section and the
     learning-log entry verbatim, so read both as public text before the first public release
 - [x] Step 5: least privilege in every workflow: `permissions: {}` at the top and a scope list per job, write only for
   the review's `id-token`, `post`'s `pull-requests` and `release`'s `contents`; actions pinned by full SHA with a version
@@ -205,7 +204,7 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
   host download on every PR. The Python assistant's package was dropped from releases later (ADR 0019). Unsigned apart from macOS ad hoc
   - [x] From Step 1: `THIRD-PARTY-NOTICES.md` and `third-party/` in the tool and every download, generated from the
     package metadata (`scripts/third-party-notices.ps1 -Check` in CI; MIT/Apache-2.0/BSD allowlist); no Claude Code binary in any package (checked)
-  - [ ] Todo (Step 6): nuget.org with trusted publishing; build provenance attestations
+  - [x] Todo (Step 6): nuget.org with trusted publishing; build provenance attestations
   - [x] Todo (Step 4 docs): SmartScreen and macOS quarantine on first run; checking `SHA256SUMS`; code signing and
     notarization stay open (cost and a new credential)
 - [x] Step 4: user and developer docs in `docs/guide/` (get-started, install, coach-guide, developer-guide), README
@@ -264,10 +263,12 @@ DCO (legal review, Step 1). Open todos above (CI review, CI gate, nuget.org) lan
       - [x] Form v4: who sees results, `huddlefield ask`, and the `share_totals` scope (migration 0011); `ask` needs v4
       - [x] The report: `huddlefield totals`, averages over 3 or more meetings of 5 or more people; rates per 10 minutes of
         real meeting length (migration 0012: meetings stored before it need `analyze` again)
-  - [ ] 6d: nuget.org trusted publishing, build provenance attestations
+  - [x] 6d: nuget.org trusted publishing, build provenance attestations: jobs `attest` and `publish` in `release.yml`, the
+    package page (`src/Huddlefield.Cli/PACKAGE.md`), the policy and environment `nuget` (`docs/ci-secrets.md`). Both jobs first run for real on the 6f tag
   - [ ] 6e: huddlefield.ai: a site generator and the guides
   - [ ] 6f: close M8 and push the first public tag. The org repo has no `v0.7.0` tag, so review `v0.7.0..main` against
-    the private repo's tag; drop the "no public release yet" notes (README, install, get started)
+    the private repo's tag; drop the "no public release yet" notes (README, install, get started) and add
+    `dotnet tool install --global Huddlefield` from nuget.org to the install guide; approve `publish` within 7 days
   - [x] From Step 1: `LICENSE` (Apache-2.0) and `NOTICE`; DCO in `CONTRIBUTING.md` before the first outside PR
 
 ## M9 — Personality-type lenses, research first (proposed; after the totals report, Step 6c, and M8)

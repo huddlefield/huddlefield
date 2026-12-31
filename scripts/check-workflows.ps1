@@ -12,9 +12,10 @@ param([string]$Dir = (Join-Path $PSScriptRoot '../.github/workflows'))
 $ErrorActionPreference = 'Stop'
 
 # The audit (docs/ci-secrets.md): file/job => what it may hold beyond `contents: read`.
-$writeScopes = @{ 'claude-review.yml/review' = @('id-token'); 'claude-review.yml/post' = @('pull-requests'); 'release.yml/release' = @('contents') }
+$writeScopes = @{ 'claude-review.yml/review' = @('id-token'); 'claude-review.yml/post' = @('pull-requests'); 'release.yml/release' = @('contents')
+  'release.yml/attest' = @('id-token', 'attestations'); 'release.yml/publish' = @('id-token') }
 $tokenJobs = @('claude-review.yml/post', 'release.yml/release')
-$environments = @{ 'claude-review.yml/review' = 'claude-review' }
+$environments = @{ 'claude-review.yml/review' = 'claude-review'; 'release.yml/publish' = 'nuget' }
 
 function Get-Indent([string]$line) { ($line -replace '^(\s*).*', '$1').Length }
 

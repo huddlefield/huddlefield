@@ -2,8 +2,9 @@ name: Release
 
 # M7 Step 4 (ADR 0014): a v* tag on main becomes a GitHub release with the packed huddlefield dotnet tool, once the free
 # gate-check confirms the paid eval gate passed on the tagged prompt files (.githooks/pre-push checks the same, but
-# --no-verify skips the hook, not this). No publish to a package registry yet: the packages are release assets.
+# --no-verify skips the hook, not this).
 # M8 Step 3 (ADR 0016): the release also holds six self-contained downloads and SHA256SUMS.
+# M8 Step 6d: the release files get build provenance, and the same .nupkg goes to nuget.org last, after an approval.
 # workflow_dispatch is a dry run: nothing is released; the build job stops at
 # gate-check until a record exists, and the downloads job runs anyway so its archives (kept 7 days) can be tried on each OS.
 on:
@@ -155,10 +156,50 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Signed proof that this run built these files (`gh attestation verify`). Its OIDC token can sign as this workflow, so it
+  # runs nothing from the repo. Before release, so no file ships without it.
+  attest:
+    name: attest
+    needs: [build, downloads]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: .
+          merge-multiple: true
+
+      # Whole names, so a missing file fails here; a pattern would skip it.
+      - name: File names
+        id: files
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          {
+            echo "paths<<END"
+            for f in "Huddlefield.$v.nupkg" "huddlefield-$v-"{win-x64,win-arm64}.zip "huddlefield-$v-"{linux-x64,linux-arm64,osx-arm64,osx-x64}.tar.gz; do
+              [ -f "$f" ] || { echo "::error::$f is missing from the build and downloads jobs' files." >&2; exit 1; }
+              echo "$f"
+            done
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.files.outputs.paths }}
+
   # Holds the write token, so it checks out and runs nothing from the repo: it only uploads the other jobs' files.
   release:
     name: release
-    needs: [build, downloads]
+    needs: [build, downloads, attest]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -193,3 +234,58 @@ jobs:
           cat SHA256SUMS
           gh release create "$TAG" "${assets[@]}" SHA256SUMS --repo "$REPO" --verify-tag \
             --title "Huddlefield $TAG" --notes-file notes.md
+
+  # Last, because a version on nuget.org can't be replaced or deleted, only unlisted. Environment `nuget` waits for the
+  # maintainer's approval and takes v* tags only (docs/ci-secrets.md); approve within 7 days, while the package is kept.
+  # Trusted publishing (ADR 0014): no stored key, and nothing from the repo runs. NuGet/login does the same exchange, but
+  # isn't GitHub-owned, which the repository settings refuse.
+  publish:
+    name: publish
+    needs: [release]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: .
+
+      - name: Publish to nuget.org
+        env:
+          TAG: ${{ github.ref_name }}
+          # Who created the trusted publishing policy (a public profile name); the package belongs to the organization.
+          NUGET_USER: MichaelSafro75
+        run: |
+          set -euo pipefail
+          package="Huddlefield.${TAG#v}.nupkg"
+          [ -f "$package" ] || { echo "::error::$package is missing from the build job's files."; exit 1; }
+
+          oidc=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://www.nuget.org" | jq -er .value) \
+            || { echo "::error::Could not get the job's OIDC token."; exit 1; }
+          echo "::add-mask::$oidc"
+
+          # nuget.org checks the token against the policy and answers with a key that works for an hour.
+          answer="$RUNNER_TEMP/nuget-token.json"
+          status=$(jq -n --arg user "$NUGET_USER" '{username: $user, tokenType: "ApiKey"}' \
+            | curl -sS -o "$answer" -w '%{http_code}' -H "Authorization: Bearer $oidc" -H 'Content-Type: application/json' \
+              -H 'User-Agent: huddlefield-release' --data @- https://www.nuget.org/api/v2/token) \
+            || { echo "::error::Could not reach nuget.org."; exit 1; }
+          if [ "$status" != 200 ]; then
+            echo "::error::nuget.org refused the token (HTTP $status): $(jq -r '.error // "no reason given"' "$answer" 2>/dev/null || echo 'no reason given')"
+            exit 1
+          fi
+          key=$(jq -er .apiKey "$answer") || { echo "::error::nuget.org's answer has no key."; exit 1; }
+          echo "::add-mask::$key"
+          rm -f "$answer"
+
+          # --skip-duplicate, so this job can be run again after a push that worked but reported an error.
+          dotnet nuget push "$package" --api-key "$key" --source https://api.nuget.org/v3/index.json --skip-duplicate

@@ -1,6 +1,6 @@
 # 0016 — Distribution: self-contained downloads, the dotnet tool and the assistant package
 
-**Status:** Accepted (2026-11-27). M8 Step 3. Amended by ADR 0019 (2026-12-27): releases no longer carry the Python assistant.
+**Status:** Accepted (2026-11-27). M8 Step 3. Amended by ADR 0019 (2026-12-27): releases no longer carry the Python assistant. Amended 2026-12-31 (M8 Step 6d, end of file).
 
 **Context:** Until now a release held only the framework-dependent dotnet tool, which needs the .NET SDK. Coaches on
 Windows, macOS and Linux need something they can download and run. Apple Silicon kills an unsigned executable, and the
@@ -64,3 +64,8 @@ for the public repo (ADR 0014).
   - Code signing and notarization stay open until their cost and credential are worth it.
 
 **Exam link:** none — release engineering, not a Claude-specific decision.
+
+**Amended (2026-12-31, M8 Step 6d):** From the first public tag, the tool is also on nuget.org, as `Huddlefield`, owned by the
+organization `huddlefield`, and every release file has build provenance (`gh attestation verify`). The GitHub release stays
+the place for the self-contained downloads. nuget.org adds its own signature to each package, so its copy is not expected to
+match the release's hash or provenance: check the release's `.nupkg` instead. PyPI is dropped with the Python assistant (ADR 0019).
