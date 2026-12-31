@@ -3,8 +3,8 @@ name: Release
 # M7 Step 4 (ADR 0014): a v* tag on main becomes a GitHub release with the packed huddlefield dotnet tool, once the free
 # gate-check confirms the paid eval gate passed on the tagged prompt files (.githooks/pre-push checks the same, but
 # --no-verify skips the hook, not this). No publish to a package registry yet: the packages are release assets.
-# M8 Step 3 (ADR 0016): the release also holds six self-contained downloads and SHA256SUMS, but not the Python assistant
-# (ADR 0019: `huddlefield ask` replaces it). workflow_dispatch is a dry run: nothing is released; the build job stops at
+# M8 Step 3 (ADR 0016): the release also holds six self-contained downloads and SHA256SUMS.
+# workflow_dispatch is a dry run: nothing is released; the build job stops at
 # gate-check until a record exists, and the downloads job runs anyway so its archives (kept 7 days) can be tried on each OS.
 on:
   push:

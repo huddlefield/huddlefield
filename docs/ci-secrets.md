@@ -15,7 +15,6 @@ empty), and `check-workflows.ps1` fails any workflow that names `secrets`.
 | Workflow / job | Job token (`GITHUB_TOKEN`) | Other credential | Why |
 |---|---|---|---|
 | `ci.yml` / `build` | `contents: read`, not kept in `.git/config` | none | checkout; builds and runs PR code, a fork's too, so nothing more |
-| `ci.yml` / `assistant` | `contents: read`, not kept | none | same; `pip` reaches PyPI anonymously |
 | `ci.yml` / `dco` | `contents: read`, not kept | none | checkout with full history; reads the PR's commit messages |
 | `claude-review.yml` / `review` | `contents: read`, not kept | GitHub OIDC token (`id-token: write`), audience `https://api.anthropic.com`, exchanged by Claude Code for a short-lived Anthropic token | the only job that calls a model; runs with the PR's diff as untrusted input, so no write scope and no stored key |
 | `claude-review.yml` / `post` | `pull-requests: write`, used by `gh` | none | posts one comment; no checkout, no repository code, no API access |
@@ -55,7 +54,7 @@ Revoking: delete the rule or the service account in the Console. Nothing in GitH
 
 | Credential | Where | Reaches CI? |
 |---|---|---|
-| `HUDDLEFIELD_ANTHROPIC_API_KEY` | the coach's user environment; the app, live tests, evals and the assistant | never; the live tests and evals run locally only (ADR 0014, Step 3 amendment) |
+| `HUDDLEFIELD_ANTHROPIC_API_KEY` | the coach's user environment; the app, live tests and evals | never; the live tests and evals run locally only (ADR 0014, Step 3 amendment) |
 | `ANTHROPIC_API_KEY` | not used by the app (kept for Claude Code's own login choice) | never; the review step unsets it, as it would override federation |
 | nuget.org | none (no registry publish) | later: trusted publishing over OIDC, no key (`docs/plan.md` M7 Step 4 todo) |
 | eval gate in CI | none (deferred todo) | when it comes: its own federation rule on environment `evals`, not a key |
@@ -75,7 +74,7 @@ public (M8 Step 6c).
 | Require actions pinned to a full SHA | on (set) | GitHub refuses a tag reference even if the script were loosened |
 | Fork PR runs | approval for first-time contributors | a maintainer reads a newcomer's workflow and script changes first |
 | Ruleset on `main` | PR required (0 approvals, merge commits only); no force push or deletion; no bypass | changes reach `main` only with green CI (ADR 0014). GitHub added `require_extra_approval_for_unattributed_changes` (on) by itself; if it ever blocks the only maintainer, look there first |
-| Required checks | `build (windows-latest)`, `build (ubuntu-latest)`, `assistant (windows-latest, Python 3.12)`, `assistant (ubuntu-latest, Python 3.14)`, `dco` | by job name: after a rename or a Python bump, edit the ruleset, or every PR waits for a check that never runs |
+| Required checks | `build (windows-latest)`, `build (ubuntu-latest)`, `dco` | by job name: after a rename, edit the ruleset, or every PR waits for a check that never runs |
 | Secret scanning and push protection | on | GitHub refuses a push that holds a known key format |
 | Private vulnerability reporting | on | `SECURITY.md` sends reports there |
 

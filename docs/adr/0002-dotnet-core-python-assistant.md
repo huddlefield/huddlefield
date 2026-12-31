@@ -1,6 +1,6 @@
 # 0002 — .NET 10 core, Python only for the Agent SDK assistant
 
-**Status:** Accepted (2026-10-10); the Python assistant part is replaced by ADR 0019
+**Status:** Accepted (2026-10-10); the Python assistant part is replaced by ADR 0019, and its code was removed on 2026-12-30
 
 **Context:** The author's strongest stack is C#/.NET, and the Teams/Graph and Entra ID
 integration is natural in .NET. Anthropic ships an official C# SDK for the Messages API, but the

@@ -59,3 +59,8 @@ Replaced by ADR 0020 (2026-12-27): form v4 describes `ask`, and `ask` needs it.
 
 **Exam link:** Agentic architecture — when the order of the steps is known, fix it in code and leave the model only the
 open part, which here is what to look up.
+
+**Amended (2026-12-30, M8):** The Python assistant is removed from the repo, with its two CI jobs, its tests and Python in the
+developer setup. This replaces "stays in the repo, with its tests" above. Releases already left it out, nothing else used it,
+and every change to the name rules had to be made and tested twice. `QuestionNames` is now the only copy, and its tests keep
+the shared cases. Lost: a working Claude Agent SDK example, which stays in the git history (last on `main` in commit `d276d5b`).

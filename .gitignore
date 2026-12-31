@@ -9,11 +9,6 @@ TestResults/
 *.suo
 .vs/
 
-# Python (assistant/)
-__pycache__/
-.venv/
-*.egg-info/
-
 # Secrets and local config — never commit
 .env
 .env.*

@@ -10,7 +10,7 @@ function Get-Pin([string]$file, [string]$action) {
   $m.Value
 }
 $checkout = Get-Pin 'ci.yml' 'checkout'
-$python = Get-Pin 'ci.yml' 'setup-python'
+$dotnet = Get-Pin 'ci.yml' 'setup-dotnet'
 $cache = Get-Pin 'ci.yml' 'cache'
 $download = Get-Pin 'release.yml' 'download-artifact'
 
@@ -18,21 +18,21 @@ $download = Get-Pin 'release.yml' 'download-artifact'
 $cases = [ordered]@{
   'top permissions read'            = @('ci.yml', "permissions: {}`n", "permissions:`n  contents: read`n")
   'top write-all'                   = @('release.yml', 'permissions: {}', 'permissions: write-all')
-  'job without permissions'         = @('ci.yml', "    timeout-minutes: 10`n    permissions:`n      contents: read`n", "    timeout-minutes: 10`n")
-  'job permissions read-all'        = @('ci.yml', "    timeout-minutes: 10`n    permissions:`n      contents: read`n", "    timeout-minutes: 10`n    permissions: read-all`n")
+  'job without permissions'         = @('ci.yml', "    timeout-minutes: 5`n    permissions:`n      contents: read`n", "    timeout-minutes: 5`n")
+  'job permissions read-all'        = @('ci.yml', "    timeout-minutes: 5`n    permissions:`n      contents: read`n", "    timeout-minutes: 5`n    permissions: read-all`n")
   'contents write in ci'            = @('ci.yml', "    timeout-minutes: 15`n    permissions:`n      contents: read`n", "    timeout-minutes: 15`n    permissions:`n      contents: write`n")
   'extra read scope'                = @('release.yml', "    timeout-minutes: 20`n    permissions:`n      contents: read`n", "    timeout-minutes: 20`n    permissions:`n      contents: read`n      actions: read`n")
   'write in release build'          = @('release.yml', "    timeout-minutes: 20`n    permissions:`n      contents: read`n", "    timeout-minutes: 20`n    permissions:`n      contents: write`n")
   'packages write in release'       = @('release.yml', "      contents: write`n", "      contents: write`n      packages: write`n")
   'id-token in release'             = @('release.yml', "      contents: write`n", "      contents: write`n      id-token: write`n")
-  'action by tag'                   = @('ci.yml', $python, 'actions/setup-python@v7')
-  'short SHA'                       = @('ci.yml', $python, ($python -replace '@([0-9a-f]{7})[0-9a-f]+', '@$1'))
+  'action by tag'                   = @('ci.yml', $dotnet, 'actions/setup-dotnet@v6')
+  'short SHA'                       = @('ci.yml', $dotnet, ($dotnet -replace '@([0-9a-f]{7})[0-9a-f]+', '@$1'))
   'no version comment'              = @('release.yml', "$download`n", (($download -replace ' #.*') + "`n"))
   'third-party action'              = @('ci.yml', $cache, ($cache -replace '^actions/', 'someone/'))
   'local action'                    = @('ci.yml', $cache, './.github/actions/cache')
   'checkout keeps token in ci'      = @('ci.yml', "          fetch-depth: 2`n          persist-credentials: false`n", "          fetch-depth: 2`n")
   'checkout keeps token in release' = @('release.yml', "          persist-credentials: false`n", "          persist-credentials: true`n")
-  'bare checkout'                   = @('ci.yml', "      - uses: $checkout`n        with:`n          persist-credentials: false`n", "      - uses: $checkout`n")
+  'bare checkout'                   = @('release.yml', "      - uses: $checkout`n        with:`n          persist-credentials: false`n", "      - uses: $checkout`n")
   'pull_request_target'             = @('ci.yml', '  pull_request:', '  pull_request_target:')
   'workflow_run'                    = @('release.yml', '  workflow_dispatch:', "  workflow_dispatch:`n  workflow_run:`n    workflows: [CI]")
   'secret in ci'                    = @('ci.yml', '  DOTNET_NOLOGO: true', "  DOTNET_NOLOGO: true`n  KEY: `${{ secrets.X }}")
